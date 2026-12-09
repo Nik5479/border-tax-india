@@ -1,0 +1,143 @@
+package com.bordertax.india.ui.components
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.bordertax.india.data.Receipt
+import com.bordertax.india.ui.theme.AmberBg
+import com.bordertax.india.ui.theme.AmberText
+import com.bordertax.india.ui.theme.Navy
+import com.bordertax.india.ui.theme.Orange
+import com.bordertax.india.ui.theme.TextGrey
+
+/** Open a URL in the system browser (official govt portals). */
+fun openUrl(context: Context, url: String) {
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+    context.startActivity(intent)
+}
+
+@Composable
+fun DemoBanner() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(AmberBg, RoundedCornerShape(10.dp))
+            .padding(10.dp)
+    ) {
+        Text(
+            "DEMO APP — Rates & payments are demo only. Real payment only on the official Parivahan portal.",
+            fontSize = 12.sp, color = AmberText, fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+@Composable
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().height(52.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Orange),
+        shape = RoundedCornerShape(12.dp)
+    ) { Text(text, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White) }
+}
+
+@Composable
+fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().height(52.dp),
+        shape = RoundedCornerShape(12.dp)
+    ) { Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Navy) }
+}
+
+@Composable
+fun MenuTile(icon: String, label: String, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier.clickable { onClick() },
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = RoundedCornerShape(14.dp),
+        elevation = CardDefaults.cardElevation(2.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp, horizontal = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(icon, fontSize = 28.sp)
+            Spacer(Modifier.height(6.dp))
+            Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Navy)
+        }
+    }
+}
+
+@Composable
+fun InfoRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(label, fontSize = 14.sp, color = TextGrey)
+        Spacer(Modifier.width(12.dp))
+        Text(value, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Navy)
+    }
+}
+
+@Composable
+fun ReceiptCard(receipt: Receipt, onClick: (() -> Unit)? = null) {
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(enabled = onClick != null) { onClick?.invoke() },
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = RoundedCornerShape(12.dp),
+        elevation = CardDefaults.cardElevation(2.dp)
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("✅", fontSize = 20.sp)
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(receipt.title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Navy)
+                    Text("${receipt.rcNumber} • ${receipt.date}", fontSize = 12.sp, color = TextGrey)
+                }
+                Text("₹ ${receipt.amount}", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Navy)
+            }
+            Text("Receipt: ${receipt.id}  •  Txn: ${receipt.transactionId}", fontSize = 11.sp, color = TextGrey)
+            Text(receipt.status, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AmberText)
+        }
+    }
+}
+
+@Composable
+fun SectionTitle(text: String) {
+    Text(text, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Navy, modifier = Modifier.padding(bottom = 4.dp))
+}
+
+@Composable
+fun SectionSubtitle(text: String) {
+    Text(text, fontSize = 13.sp, color = TextGrey, modifier = Modifier.padding(bottom = 12.dp))
+}
