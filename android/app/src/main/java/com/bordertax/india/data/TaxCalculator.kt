@@ -53,14 +53,4 @@ object TaxCalculator {
     }
 
     fun todayLabel(): String = dateFmt.format(Calendar.getInstance().time)
-
-    fun receiptNumber(): String {
-        val n = (100000 + (Math.random() * 899999).toInt())
-        return "BTD/2026/$n"
-    }
-
-    fun transactionId(): String {
-        val n = (1000000000L + (Math.random() * 8999999999L).toLong())
-        return "DEMO$n"
-    }
 }

@@ -7,6 +7,7 @@ package com.bordertax.india.data
  */
 object DemoData {
     const val CHECKPOST_URL = "https://vahan.parivahan.gov.in/checkpost"
+    const val CHECKPOST_V4_URL = "https://services.parivahan.gov.in/checkpostv4"
     const val ECHALLAN_URL = "https://echallan.parivahan.gov.in"
     const val CHECKPOST_FEE = 150
 
@@ -68,31 +69,4 @@ object DemoData {
 
     fun taxForState(stateName: String): StateTax =
         stateTaxes.firstOrNull { it.name == stateName } ?: stateTaxes[1]
-
-    fun demoChallans(rc: String): List<Challan> {
-        val key = rc.trim().uppercase().replace(" ", "")
-        return when (key) {
-            "GJ01AB1234" -> listOf(
-                Challan("GJ0123456789", key, "02 Dec 2026", "Ahmedabad, Gujarat", "Over-speeding", 1000, ChallanStatus.PENDING),
-                Challan("GJ0123456701", key, "15 Nov 2026", "Surat, Gujarat", "No-parking", 500, ChallanStatus.PAID)
-            )
-            "GJ05CT4521" -> listOf(
-                Challan("GJ0199887766", key, "05 Dec 2026", "Vadodara, Gujarat", "Overloading", 2000, ChallanStatus.PENDING),
-                Challan("GJ0199887700", key, "20 Nov 2026", "Ankleshwar, Gujarat", "Over-speeding", 1000, ChallanStatus.PAID)
-            )
-            "GJ01TX8890" -> listOf(
-                Challan("GJ0177665544", key, "28 Nov 2026", "Gandhinagar, Gujarat", "Signal jumping", 500, ChallanStatus.PENDING)
-            )
-            "GJ01BU1234" -> listOf(
-                Challan("GJ0155443322", key, "10 Nov 2026", "Rajkot, Gujarat", "Over-speeding", 1500, ChallanStatus.PAID)
-            )
-            else -> {
-                // Deterministic demo result for any other RC: 0–1 pending challan.
-                val h = key.hashCode().let { if (it < 0) -it else it }
-                if (h % 3 == 0) listOf(
-                    Challan("GJ01DEMO${1000 + h % 9000}", key, "01 Dec 2026", "Ahmedabad, Gujarat", "Over-speeding", 1000, ChallanStatus.PENDING)
-                ) else emptyList()
-            }
-        }
-    }
 }

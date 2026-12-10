@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,119 +18,72 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.bordertax.india.data.ChallanStatus
-import com.bordertax.india.data.DemoData
-import com.bordertax.india.data.Receipt
-import com.bordertax.india.data.ReceiptType
-import com.bordertax.india.data.TaxCalculator
-import com.bordertax.india.ui.components.DemoBanner
-import com.bordertax.india.ui.components.DemoPaymentSheet
-import com.bordertax.india.ui.components.InfoRow
 import com.bordertax.india.ui.components.PrimaryButton
-import com.bordertax.india.ui.components.SecondaryButton
 import com.bordertax.india.ui.components.SectionSubtitle
 import com.bordertax.india.ui.components.SectionTitle
-import com.bordertax.india.ui.components.openUrl
-import com.bordertax.india.ui.theme.Green
-import com.bordertax.india.ui.theme.Navy
-import com.bordertax.india.ui.theme.Red
 
+/**
+ * Challan Check — koi demo list nahi, koi demo payment nahi.
+ * RC dalein → official e-Challan portal app ke ANDAR WebView me khulta hai.
+ * Asli challan list, amount aur payment — sab official portal par hi hota hai.
+ * Captcha + chassis ke aakhri 5 digit user ko khud bharne honge.
+ */
 @Composable
 fun ChallanScreen(
     initialRc: String = "",
-    autoSearch: Boolean = false,
-    onReceiptCreated: (Receipt) -> Unit
+    autoSearch: Boolean = false
 ) {
-    val context = LocalContext.current
     var rc by remember { mutableStateOf(initialRc) }
-    var searched by remember { mutableStateOf(autoSearch) }
-    var paidIds by remember { mutableStateOf(setOf<String>()) }
-    var paying by remember { mutableStateOf<com.bordertax.india.data.Challan?>(null) }
+    var showWebView by remember { mutableStateOf(autoSearch && initialRc.trim().length >= 6) }
+    var error by remember { mutableStateOf("") }
 
-    val challans = if (searched && rc.trim().length >= 6) DemoData.demoChallans(rc) else emptyList()
-    val pending = challans.filter { it.status == ChallanStatus.PENDING && it.id !in paidIds }
-    val paid = challans.filter { it.status == ChallanStatus.PAID || it.id in paidIds }
-    val totalPending = pending.sumOf { it.amount }
+    if (showWebView) {
+        WebViewScreen(
+            portal = Portal.CHALLAN,
+            rcNumber = rc,
+            onBack = { showWebView = false }
+        )
+        return
+    }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        DemoBanner()
-        Spacer(Modifier.height(12.dp))
-        SectionTitle("Challan Check (Demo)")
-        SectionSubtitle("Enter RC number to see demo pending / paid challans. Real check is on the official e-Challan portal.")
+        SectionTitle("Challan Check")
+        SectionSubtitle("RC number dalein — aapke vehicle ke challan official e-Challan portal par check honge, app ke andar hi.")
         OutlinedTextField(
-            value = rc, onValueChange = { rc = it.uppercase() },
+            value = rc, onValueChange = { rc = it.uppercase(); error = "" },
             label = { Text("e.g. GJ01AB1234") }, modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters), singleLine = true
         )
         Spacer(Modifier.height(12.dp))
-        PrimaryButton("Check Challans") { searched = true }
-        Spacer(Modifier.height(8.dp))
-        Text("Try: GJ01AB1234, GJ05CT4521, GJ01TX8890", fontSize = 12.sp, color = Color.Gray)
-
-        if (searched && rc.trim().length >= 6) {
-            Spacer(Modifier.height(16.dp))
-            if (challans.isEmpty()) {
-                Text("No demo challans found for ${rc.uppercase()}. Real status may differ — check the official portal.", fontSize = 14.sp)
+        PrimaryButton("Check Challans — Official Portal (in-app)") {
+            if (rc.trim().length < 6) {
+                error = "Sahi RC number dalein (jaise GJ01AB1234)."
             } else {
-                Text("Total Pending (Demo): ₹ $totalPending", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = if (totalPending > 0) Red else Green)
-                Spacer(Modifier.height(12.dp))
-                Text("Pending", fontWeight = FontWeight.Bold, color = Navy)
-                pending.forEach { c ->
-                    Spacer(Modifier.height(8.dp))
-                    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(14.dp)) {
-                            InfoRow("Challan No.", c.id)
-                            InfoRow("Date / Place", "${c.date} • ${c.place}")
-                            InfoRow("Offence", c.offence)
-                            InfoRow("Amount", "₹ ${c.amount}")
-                            Text("Status: PENDING (Demo)", color = Red, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            Spacer(Modifier.height(8.dp))
-                            PrimaryButton("Pay ₹ ${c.amount}  (Demo)") { paying = c }
-                        }
-                    }
-                }
-                if (pending.isEmpty()) Text("No pending challans (Demo).", color = Green)
-                Spacer(Modifier.height(12.dp))
-                Text("Paid / Disposed", fontWeight = FontWeight.Bold, color = Navy)
-                paid.forEach { c ->
-                    Spacer(Modifier.height(8.dp))
-                    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(14.dp)) {
-                            InfoRow("Challan No.", c.id)
-                            InfoRow("Offence", c.offence)
-                            InfoRow("Amount", "₹ ${c.amount}")
-                            Text("Status: PAID (Demo)", color = Green, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        }
-                    }
-                }
+                error = ""
+                showWebView = true
             }
-            Spacer(Modifier.height(16.dp))
-            SecondaryButton("Real Challan Check") { openUrl(context, DemoData.ECHALLAN_URL) }
-            Spacer(Modifier.height(8.dp))
-            Text("Real check needs captcha + last 5 digits of chassis / engine number on echallan.parivahan.gov.in. Never pay a challan from an SMS link.", fontSize = 12.sp, color = Color.Gray)
         }
-    }
-    paying?.let { c ->
-        DemoPaymentSheet(
-            amount = c.amount,
-            title = "Challan ${c.id} • ${c.offence}",
-            onDismiss = { paying = null },
-            onSuccess = { _, txn ->
-                paying = null
-                paidIds = paidIds + c.id
-                onReceiptCreated(
-                    Receipt(
-                        id = TaxCalculator.receiptNumber(), type = ReceiptType.CHALLAN,
-                        title = "Challan Payment — ${c.offence}", rcNumber = c.rcNumber,
-                        amount = c.amount, date = TaxCalculator.todayLabel(), transactionId = txn
-                    )
-                )
-            }
+        if (error.isNotBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(error, fontSize = 13.sp, color = Color.Red)
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(
+            "Official portal echallan.parivahan.gov.in app ke andar khulega — bahar browser nahi khulega.",
+            fontSize = 13.sp, color = Color.Gray
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Captcha aur chassis ke aakhri 5 digit aapko khud bharne honge — ye official site ki security hai.",
+            fontSize = 13.sp, color = Color.Gray
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Challan ki list, amount aur payment — sab kuch official portal par hi dikhega aur hoga. Kabhi bhi SMS me aaye link se challan pay mat karein.",
+            fontSize = 13.sp, color = Color.Gray
         )
     }
 }

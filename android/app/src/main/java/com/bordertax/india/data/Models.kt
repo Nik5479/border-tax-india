@@ -50,18 +50,6 @@ data class TaxQuote(
         }
 }
 
-enum class ChallanStatus { PENDING, PAID }
-
-data class Challan(
-    val id: String,
-    val rcNumber: String,
-    val date: String,
-    val place: String,
-    val offence: String,
-    val amount: Int,
-    val status: ChallanStatus
-)
-
 enum class ReceiptType { TAX, CHALLAN }
 
 data class Receipt(

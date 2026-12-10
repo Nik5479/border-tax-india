@@ -31,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,14 +60,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         ReceiptStore.load(this)
         // UI-test hooks (adb): `am start ... --es start_route calculator --es demo_rc GJ01AB1234
-        // --ez demo_quote true --ez demo_pay true` — kisi bhi screen par seedha launch + demo
-        // data auto-fill, taaki emulator screenshot test har screen tak pahunch sake.
+        // --ez demo_quote true --ez demo_webview true` — kisi bhi screen par seedha launch.
+        // demo_quote: Car GJ01AB1234 -> Maharashtra 7 din ka ₹1,750 estimate Result par.
+        // demo_rc + challan route: e-Challan WebView seedha khulta hai.
+        // demo_webview + result route: Pay Tax WebView seedha khulta hai.
         // Normal launch (koi extra nahi) par sab kuch pehle jaisa hi rehta hai.
         val startRoute = intent.getStringExtra("start_route") ?: "home"
         val demoQuote = intent.getBooleanExtra("demo_quote", false)
         val demoRc = intent.getStringExtra("demo_rc")
-        val demoPay = intent.getBooleanExtra("demo_pay", false)
-        setContent { BorderTaxApp(startRoute, demoQuote, demoRc, demoPay) }
+        val demoWebView = intent.getBooleanExtra("demo_webview", false)
+        setContent { BorderTaxApp(startRoute, demoQuote, demoRc, demoWebView) }
     }
 
     // UI-test fix (round 2 se seekha): `am start` jab activity pehle se top par hai
@@ -88,12 +89,11 @@ fun BorderTaxApp(
     startRoute: String = "home",
     demoQuote: Boolean = false,
     demoRc: String? = null,
-    demoPay: Boolean = false
+    demoWebView: Boolean = false
 ) {
     val navController = rememberNavController()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     var selectedVehicle by remember { mutableStateOf<VehicleInfo?>(demoRc?.let { DemoData.lookupVehicle(it) }) }
     var currentQuote by remember {
         mutableStateOf<TaxQuote?>(
@@ -180,15 +180,14 @@ fun BorderTaxApp(
                             currentQuote?.let { q ->
                                 TaxResultScreen(
                                     quote = q,
-                                    showPayInitially = demoPay,
-                                    onReceiptCreated = { r -> ReceiptStore.addAndSave(context, r) },
+                                    showWebViewInitially = demoWebView,
                                     onBackHome = { navController.navigate("home") { popUpTo("home") { inclusive = false } } },
                                     onViewRules = { navController.navigate("rules") }
                                 )
                             } ?: HomeScreen { navController.navigate(it) }
                         }
                         composable("challan") {
-                            ChallanScreen(initialRc = demoRc ?: "", autoSearch = demoRc != null) { r -> ReceiptStore.addAndSave(context, r) }
+                            ChallanScreen(initialRc = demoRc ?: "", autoSearch = demoRc != null)
                         }
                         composable("rules") { StateRulesScreen() }
                         composable("receipts") { ReceiptsScreen() }
