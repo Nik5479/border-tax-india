@@ -1,0 +1,150 @@
+# BorderTax — FULL UI test (Mobile Agent Testers idea: 20 phones, bade text, chhoti screen)
+#
+# Nik ka order: "pura app test karao, sab text aur design cutting nahi hona chahiye".
+# Ye workflow har screen ki real screenshot leta hai, 5 configs par:
+#   small    — 320x640, density 160 (chhota phone)
+#   pixel7   — 1080x2400, density 420 (Pixel 7 size)
+#   text130  — Pixel 7 size, font_scale 1.3 (bada text)
+#   text200  — Pixel 7 size, font_scale 2.0 (200% bada text — reel wala overflow case)
+#   hindi    — Pixel 7 size, locale hi-IN (app text English hi rehta hai — strings hardcoded hain;
+#              ye config crash / layout check ke liye hai)
+#
+# Navigation: MainActivity ke intent extras (start_route / demo_rc / demo_quote / demo_pay)
+# se har screen seedha khulti hai — adb taps par bharosa nahi hai.
+# Emulator: wahi TCG fix jo screenshot.yml me kaam kiya tha
+# (ANDROID_I_WANT_MY_TCG=yes, API 29 default target — GitHub runner par KVM nahi hai).
+# Har job ~15 min leta hai (TCG boot slow hai). Screenshots artifact `uitest-<cfg>` me
+# 7 din rehte hain. Koi fake screenshot nahi — jo fail hoga, log me dikhega.
+#
+# Manual trigger only (workflow_dispatch) — har push par 5 emulator chalana time waste hai.
+
+name: BorderTax full UI test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ui-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - cfg: small
+            wm_size: 320x640
+            density: 160
+            font_scale: "1.0"
+            locale: en-US
+          - cfg: pixel7
+            wm_size: 1080x2400
+            density: 420
+            font_scale: "1.0"
+            locale: en-US
+          - cfg: text130
+            wm_size: 1080x2400
+            density: 420
+            font_scale: "1.3"
+            locale: en-US
+          - cfg: text200
+            wm_size: 1080x2400
+            density: 420
+            font_scale: "2.0"
+            locale: en-US
+          - cfg: hindi
+            wm_size: 1080x2400
+            density: 420
+            font_scale: "1.0"
+            locale: hi-IN
+    env:
+      ANDROID_I_WANT_MY_TCG: 'yes'
+      CFG: ${{ matrix.cfg }}
+      WM_SIZE: ${{ matrix.wm_size }}
+      DENSITY: ${{ matrix.density }}
+      FONT_SCALE: ${{ matrix.font_scale }}
+      LOCALE: ${{ matrix.locale }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Build debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+        working-directory: android
+
+      - name: Boot emulator and screenshot all screens
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: 'yes'
+        with:
+          api-level: 29
+          target: default
+          arch: x86_64
+          ram-size: 3072M
+          heap-size: 512M
+          disk-size: 8192M
+          emulator-options: -no-window -no-snapshot -no-audio -gpu swiftshader_indirect -no-boot-anim
+          disable-animations: true
+          emulator-boot-timeout: 1200
+          script: |
+            set +e
+            adb wait-for-device
+            adb shell wm size "$WM_SIZE"
+            adb shell wm density "$DENSITY"
+            adb shell settings put system font_scale "$FONT_SCALE"
+            adb shell settings put system system_locales "$LOCALE"
+            sleep 5
+            adb shell settings put system font_scale "$FONT_SCALE"
+            adb shell wm size
+            adb shell wm density
+            adb shell settings get system font_scale
+            mkdir -p shots
+            adb install -r -g android/app/build/outputs/apk/debug/app-debug.apk
+            shot() {
+              name="$1"; shift
+              adb shell am force-stop com.bordertax.india
+              adb shell am start -n com.bordertax.india/.MainActivity "$@"
+              sleep 14
+              adb exec-out screencap -p > "shots/${CFG}_${name}.png"
+              ls -lh "shots/${CFG}_${name}.png"
+            }
+            shot home --es start_route home
+            shot rc --es start_route rc --es demo_rc GJ01AB1234
+            shot calculator --es start_route calculator
+            shot result --es start_route result --ez demo_quote true
+            shot result_pay --es start_route result --ez demo_quote true --ez demo_pay true
+            shot challan --es start_route challan --es demo_rc GJ01AB1234
+            shot rules --es start_route rules
+            shot receipts --es start_route receipts
+            shot help --es start_route help
+            shot about --es start_route about
+            if [ "$CFG" = "small" ] || [ "$CFG" = "text200" ]; then
+              adb shell am force-stop com.bordertax.india
+              adb shell am start -n com.bordertax.india/.MainActivity --es start_route home
+              sleep 14
+              adb shell input swipe 160 500 160 150 400
+              sleep 3
+              adb exec-out screencap -p > "shots/${CFG}_home_scrolled.png"
+              ls -lh "shots/${CFG}_home_scrolled.png"
+            fi
+            ls -lh shots/
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: uitest-${{ matrix.cfg }}
+          path: shots/*.png
+          retention-days: 7

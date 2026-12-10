@@ -48,12 +48,13 @@ import com.bordertax.india.ui.theme.Navy
 @Composable
 fun TaxResultScreen(
     quote: TaxQuote,
+    showPayInitially: Boolean = false,
     onReceiptCreated: (Receipt) -> Unit,
     onBackHome: () -> Unit,
     onViewRules: () -> Unit
 ) {
     val context = LocalContext.current
-    var showPay by remember { mutableStateOf(false) }
+    var showPay by remember { mutableStateOf(showPayInitially) }
     var paidReceipt by remember { mutableStateOf<Receipt?>(null) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
