@@ -36,7 +36,9 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.bordertax.india.data.DemoData
 import com.bordertax.india.data.ReceiptStore
+import com.bordertax.india.data.TaxCalculator
 import com.bordertax.india.data.TaxQuote
 import com.bordertax.india.data.VehicleInfo
 import com.bordertax.india.ui.screens.AboutScreen
@@ -56,19 +58,42 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ReceiptStore.load(this)
-        setContent { BorderTaxApp() }
+        // UI-test hooks (adb): `am start ... --es start_route calculator --es demo_rc GJ01AB1234
+        // --ez demo_quote true --ez demo_pay true` — kisi bhi screen par seedha launch + demo
+        // data auto-fill, taaki emulator screenshot test har screen tak pahunch sake.
+        // Normal launch (koi extra nahi) par sab kuch pehle jaisa hi rehta hai.
+        val startRoute = intent.getStringExtra("start_route") ?: "home"
+        val demoQuote = intent.getBooleanExtra("demo_quote", false)
+        val demoRc = intent.getStringExtra("demo_rc")
+        val demoPay = intent.getBooleanExtra("demo_pay", false)
+        setContent { BorderTaxApp(startRoute, demoQuote, demoRc, demoPay) }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BorderTaxApp() {
+fun BorderTaxApp(
+    startRoute: String = "home",
+    demoQuote: Boolean = false,
+    demoRc: String? = null,
+    demoPay: Boolean = false
+) {
     val navController = rememberNavController()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    var selectedVehicle by remember { mutableStateOf<VehicleInfo?>(null) }
-    var currentQuote by remember { mutableStateOf<TaxQuote?>(null) }
+    var selectedVehicle by remember { mutableStateOf<VehicleInfo?>(demoRc?.let { DemoData.lookupVehicle(it) }) }
+    var currentQuote by remember {
+        mutableStateOf<TaxQuote?>(
+            if (demoQuote) TaxCalculator.calculate(
+                DemoData.demoVehicles["GJ01AB1234"]!!, "Gujarat", "Maharashtra", 7
+            ) else null
+        )
+    }
+    val startDestination = if (startRoute in setOf(
+            "home", "rc", "calculator", "result", "challan", "rules", "receipts", "help", "about"
+        )
+    ) startRoute else "home"
 
     val drawerItems = listOf(
         "home" to "Home",
@@ -121,10 +146,10 @@ fun BorderTaxApp() {
                 containerColor = Color(0xFFF2F5FA)
             ) { innerPadding ->
                 Box(Modifier.padding(innerPadding).background(Color(0xFFF2F5FA))) {
-                    NavHost(navController = navController, startDestination = "home") {
+                    NavHost(navController = navController, startDestination = startDestination) {
                         composable("home") { HomeScreen { navController.navigate(it) } }
                         composable("rc") {
-                            RcSearchScreen { v ->
+                            RcSearchScreen(initialRc = demoRc ?: "", autoSearch = demoRc != null) { v ->
                                 selectedVehicle = v
                                 navController.navigate("calculator")
                             }
@@ -139,6 +164,7 @@ fun BorderTaxApp() {
                             currentQuote?.let { q ->
                                 TaxResultScreen(
                                     quote = q,
+                                    showPayInitially = demoPay,
                                     onReceiptCreated = { r -> ReceiptStore.addAndSave(context, r) },
                                     onBackHome = { navController.navigate("home") { popUpTo("home") { inclusive = false } } },
                                     onViewRules = { navController.navigate("rules") }
@@ -146,7 +172,7 @@ fun BorderTaxApp() {
                             } ?: HomeScreen { navController.navigate(it) }
                         }
                         composable("challan") {
-                            ChallanScreen { r -> ReceiptStore.addAndSave(context, r) }
+                            ChallanScreen(initialRc = demoRc ?: "", autoSearch = demoRc != null) { r -> ReceiptStore.addAndSave(context, r) }
                         }
                         composable("rules") { StateRulesScreen() }
                         composable("receipts") { ReceiptsScreen() }

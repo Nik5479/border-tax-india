@@ -43,10 +43,14 @@ import com.bordertax.india.ui.theme.Navy
 import com.bordertax.india.ui.theme.Red
 
 @Composable
-fun ChallanScreen(onReceiptCreated: (Receipt) -> Unit) {
+fun ChallanScreen(
+    initialRc: String = "",
+    autoSearch: Boolean = false,
+    onReceiptCreated: (Receipt) -> Unit
+) {
     val context = LocalContext.current
-    var rc by remember { mutableStateOf("") }
-    var searched by remember { mutableStateOf(false) }
+    var rc by remember { mutableStateOf(initialRc) }
+    var searched by remember { mutableStateOf(autoSearch) }
     var paidIds by remember { mutableStateOf(setOf<String>()) }
     var paying by remember { mutableStateOf<com.bordertax.india.data.Challan?>(null) }
 
