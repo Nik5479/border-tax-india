@@ -3,15 +3,14 @@ package com.bordertax.india.ui.screens
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -83,14 +82,19 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             Triple(Icons.Filled.Help, "Help & Support", "help"),
             Triple(Icons.Filled.Info, "About Us", "about")
         )
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
-            modifier = Modifier.fillMaxWidth().height(200.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(tiles) { (icon, label, route) ->
-                MenuTile(icon, label) { onNavigate(route) }
+        // FIX (UI test, text 200%): pehle LazyVerticalGrid ki fixed 200dp height
+        // "Tax Calculator" label ko 3 line me kaat deti thi ("Calculat/or") —
+        // ab 2 Row x 3 tiles, height content ke saath badhti hai, kuch nahi kat-ta.
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            tiles.chunked(3).forEach { rowTiles ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    rowTiles.forEach { (icon, label, route) ->
+                        Box(Modifier.weight(1f)) { MenuTile(icon, label) { onNavigate(route) } }
+                    }
+                }
             }
         }
         Spacer(Modifier.height(16.dp))

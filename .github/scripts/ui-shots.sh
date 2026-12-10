@@ -5,24 +5,62 @@
 # Env from the job: CFG, DENSITY, FONT_SCALE, LOCALE.
 # Takes a screenshot of every screen via the MainActivity intent extras
 # (start_route / demo_rc / demo_quote / demo_pay) — no fragile adb taps.
+#
+# v2 — round 1 (run 48486089743) se seekha: TCG software emulator par
+# sys.boot_completed=1 ke baad bhi System UI ~2 minute tak start hoti rehti hai.
+# Pehle wala script turant force-stop + relaunch karta tha (har shot cold start),
+# isliye ~40/52 shots me sirf blank white screen / "Phone is starting..." /
+# "System UI isn't responding" ANR dialog aaya — app kabhi dikha hi nahi.
+# Isliye v2: (1) boot ke baad 90s settle, (2) ek warm-up launch + focus wait,
+# (3) har shot par force-stop NAHI — `am start` naya activity instance banata hai
+# jabki process warm rehta hai, (4) har shot se pehle focus verify karo.
 set +e
 adb wait-for-device
+
+# 1) System UI ko settle hone do — boot_completed ke baad bhi launcher start ho raha hota hai.
+echo "settling 90s after boot..."
+sleep 90
 adb shell wm density "$DENSITY"
 adb shell settings put system font_scale "$FONT_SCALE"
 adb shell settings put system system_locales "$LOCALE"
-sleep 5
+sleep 20
 adb shell settings put system font_scale "$FONT_SCALE"
-adb shell wm size
 adb shell wm density
 adb shell settings get system font_scale
 mkdir -p shots
 adb install -r -g android/app/build/outputs/apk/debug/app-debug.apk
 
+# $1 = max seconds — com.bordertax.india focused window hone ka wait karo.
+wait_focus() {
+  local tries=$(( $1 / 5 )) i=0
+  while [ $i -lt $tries ]; do
+    if adb shell dumpsys window windows 2>/dev/null | grep -i "mCurrentFocus" | grep -qi "bordertax"; then
+      return 0
+    fi
+    sleep 5; i=$((i+1))
+  done
+  echo "WARN: app not focused after ${1}s"
+  return 1
+}
+
+# 2) Warm-up launch — pehla cold start (dexopt + Compose init, TCG par slow) yahin
+# absorb karo, taaki shot wala launch fast ho.
+echo "warm-up launch..."
+adb shell am start -n com.bordertax.india/.MainActivity --es start_route home
+wait_focus 150
+sleep 20
+
 shot() {
   name="$1"; shift
-  adb shell am force-stop com.bordertax.india
+  # NO force-stop: `am start` warm process me naya instance banata hai (fast first frame).
   adb shell am start -n com.bordertax.india/.MainActivity "$@"
-  sleep 14
+  if ! wait_focus 60; then
+    echo "retrying launch for $name..."
+    sleep 20
+    adb shell am start -n com.bordertax.india/.MainActivity "$@"
+    wait_focus 60
+  fi
+  sleep 10
   adb exec-out screencap -p > "shots/${CFG}_${name}.png"
   ls -lh "shots/${CFG}_${name}.png"
 }
@@ -41,9 +79,9 @@ shot about --es start_route about
 # Home scrolled-down shot (tiles row 2 + Start button live below the fold on small
 # screens and at 200% text) — small + text200 only.
 if [ "$CFG" = "small" ] || [ "$CFG" = "text200" ]; then
-  adb shell am force-stop com.bordertax.india
   adb shell am start -n com.bordertax.india/.MainActivity --es start_route home
-  sleep 14
+  wait_focus 60
+  sleep 10
   if [ "$CFG" = "small" ]; then
     adb shell input swipe 160 500 160 150 400
   else

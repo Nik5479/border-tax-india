@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bordertax.india.data.Receipt
@@ -68,19 +70,21 @@ fun DemoBanner() {
 fun PrimaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Button(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(52.dp),
+        // FIX (UI test): fixed 52dp height 200% text par 2-line label kaat deta tha —
+        // min height rakho, text wrap hokar button bada ho jaye.
+        modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Orange),
         shape = RoundedCornerShape(12.dp)
-    ) { Text(text, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White) }
+    ) { Text(text, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White, textAlign = TextAlign.Center) }
 }
 
 @Composable
 fun SecondaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(52.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
         shape = RoundedCornerShape(12.dp)
-    ) { Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Navy) }
+    ) { Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Navy, textAlign = TextAlign.Center) }
 }
 
 @Composable
@@ -97,7 +101,7 @@ fun MenuTile(icon: ImageVector, label: String, onClick: () -> Unit) {
         ) {
             Icon(icon, contentDescription = label, tint = Orange, modifier = Modifier.size(30.dp))
             Spacer(Modifier.height(6.dp))
-            Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+            Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White, textAlign = TextAlign.Center)
         }
     }
 }
@@ -110,7 +114,12 @@ fun InfoRow(label: String, value: String) {
     ) {
         Text(label, fontSize = 14.sp, color = TextGrey)
         Spacer(Modifier.width(12.dp))
-        Text(value, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Navy)
+        // FIX (UI test): lamba value (dates etc.) 200% text par row se bahar
+        // jaata tha — value ko weight do, wrap hokar right-align ho.
+        Text(
+            value, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Navy,
+            modifier = Modifier.weight(1f, fill = false), textAlign = TextAlign.End
+        )
     }
 }
 
