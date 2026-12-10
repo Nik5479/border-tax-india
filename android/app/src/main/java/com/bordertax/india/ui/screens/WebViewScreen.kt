@@ -112,33 +112,34 @@ fun WebViewScreen(
     // RC prefill koshish — Parivahan pages SPA hain (Angular), form aksar
     // onPageFinished ke baad render hota hai. Isliye NOT_FOUND par ek baar
     // 4s baad dobara try karo; phir bhi na mile to Copy RC fallback dikhta hai.
-    val attemptPrefill: (WebView?) -> Unit = { view ->
-        if (rc.isNotBlank()) {
-            // Parivahan pages React/Angular hain — native setter +
-            // input/change events ke bina value register nahi hoti.
-            val js = "(function(){var rc='" + rc + "';" +
-                "var sels=[\"input[name*='regn' i]\",\"input[id*='regn' i]\"," +
-                "\"input[placeholder*='egistration' i]\",\"input[placeholder*='Vehicle' i]\"," +
-                "\"input[name*='vehicle' i]\",\"input[id*='vehicle' i]\"," +
-                "\"input[type='text']\"];" +
-                "for(var i=0;i<sels.length;i++){" +
-                "try{var els=document.querySelectorAll(sels[i]);" +
-                "for(var j=0;j<els.length;j++){var el=els[j];" +
-                "if(el.offsetParent!==null&&!el.disabled&&!el.readOnly){" +
-                "var setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;" +
-                "setter.call(el,rc);" +
-                "el.dispatchEvent(new Event('input',{bubbles:true}));" +
-                "el.dispatchEvent(new Event('change',{bubbles:true}));" +
-                "return 'FOUND';}}}catch(e){}}" +
-                "return 'NOT_FOUND';})()"
-            view?.evaluateJavascript(js) { result ->
-                val found = result?.contains("FOUND") == true &&
-                    result.contains("NOT_FOUND").not()
-                prefill = if (found) PrefillState.FOUND else PrefillState.NOT_FOUND
-                if (!found && !prefillRetried) {
-                    prefillRetried = true
-                    view?.postDelayed({ attemptPrefill(view) }, 4000)
-                }
+    // (Local fun — recursive retry ke liye; val-lambda self-reference
+    // Kotlin me unresolved rehta hai.)
+    fun attemptPrefill(view: WebView?) {
+        if (rc.isBlank()) return
+        // Parivahan pages React/Angular hain — native setter +
+        // input/change events ke bina value register nahi hoti.
+        val js = "(function(){var rc='" + rc + "';" +
+            "var sels=[\"input[name*='regn' i]\",\"input[id*='regn' i]\"," +
+            "\"input[placeholder*='egistration' i]\",\"input[placeholder*='Vehicle' i]\"," +
+            "\"input[name*='vehicle' i]\",\"input[id*='vehicle' i]\"," +
+            "\"input[type='text']\"];" +
+            "for(var i=0;i<sels.length;i++){" +
+            "try{var els=document.querySelectorAll(sels[i]);" +
+            "for(var j=0;j<els.length;j++){var el=els[j];" +
+            "if(el.offsetParent!==null&&!el.disabled&&!el.readOnly){" +
+            "var setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;" +
+            "setter.call(el,rc);" +
+            "el.dispatchEvent(new Event('input',{bubbles:true}));" +
+            "el.dispatchEvent(new Event('change',{bubbles:true}));" +
+            "return 'FOUND';}}}catch(e){}}" +
+            "return 'NOT_FOUND';})()"
+        view?.evaluateJavascript(js) { result ->
+            val found = result?.contains("FOUND") == true &&
+                result.contains("NOT_FOUND").not()
+            prefill = if (found) PrefillState.FOUND else PrefillState.NOT_FOUND
+            if (!found && !prefillRetried) {
+                prefillRetried = true
+                view?.postDelayed({ attemptPrefill(view) }, 4000)
             }
         }
     }
