@@ -7,12 +7,14 @@
 #   home, calculator, result (demo Car quote, GJ01AB1234 -> Maharashtra 7d),
 #   challan (demo_rc GJ01AB1234, pending challans visible).
 # Navigation uses MainActivity intent extras (start_route / demo_rc /
-# demo_quote) + onNewIntent/recreate — no fragile adb taps.
-# WAIT LESSON (run 48499422515 log): `am start` on a running instance prints
-# "intent has been delivered to currently running top-most instance" and the
-# activity recreates — but on slow TCG the redraw takes >12s, so a 12s sleep
-# screenshots the OLD Home frame. Each navigation shot now waits for focus
-# + 45s before screencap.
+# demo_quote). NO onNewIntent reliance: run 48501068039's log proved `am start`
+# on a running instance only delivers the intent to the top instance
+# ("Activity not started, intent has been delivered to currently running
+# top-most instance") and the recreate() redraw never navigated even after
+# ~109s — all 4 shots stayed on Home. So EVERY shot is a cold start:
+# force-stop first, then `am start` reads the fresh extras in onCreate.
+# (The onNewIntent hook stays in the app for the ui-test script, but this
+# workflow does not depend on it.)
 # Screenshots land as artifact `bordertax-fix-shots` (7 days).
 # If the emulator fails, do NOT fake a screenshot — report the exact log error.
 
@@ -80,12 +82,15 @@ jobs:
             adb shell am start -n com.bordertax.india/.MainActivity --es start_route home
             sleep 30
             adb exec-out screencap -p > shots/small_home.png
+            adb shell am force-stop com.bordertax.india
             adb shell am start -n com.bordertax.india/.MainActivity --es start_route calculator
             for i in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell dumpsys window windows 2>/dev/null | grep -i mCurrentFocus | grep -qi bordertax && break; sleep 5; done; sleep 45
             adb exec-out screencap -p > shots/small_calculator.png
+            adb shell am force-stop com.bordertax.india
             adb shell am start -n com.bordertax.india/.MainActivity --es start_route result --ez demo_quote true
             for i in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell dumpsys window windows 2>/dev/null | grep -i mCurrentFocus | grep -qi bordertax && break; sleep 5; done; sleep 45
             adb exec-out screencap -p > shots/small_result.png
+            adb shell am force-stop com.bordertax.india
             adb shell am start -n com.bordertax.india/.MainActivity --es start_route challan --es demo_rc GJ01AB1234
             for i in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell dumpsys window windows 2>/dev/null | grep -i mCurrentFocus | grep -qi bordertax && break; sleep 5; done; sleep 45
             adb exec-out screencap -p > shots/small_challan.png
