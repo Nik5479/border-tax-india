@@ -5,6 +5,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
+import android.util.Log
+import android.webkit.ConsoleMessage
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -76,6 +78,21 @@ import com.bordertax.india.ui.theme.Navy
  * koi silent fail nahi. Captcha aur chassis ke aakhri 5 digit official site
  * ki security hai — wo user ko khud bharne honge, app unhe kabhi nahi bharti.
  *
+ * POPUP FIX (2026-12-10, Nik ka video bug): parivahan.gov.in khulte hi
+ * "Update Your Mobile Number" wala Bootstrap modal aata hai
+ * (#parivahansewa-modal, close button .btn-close[data-bs-dismiss="modal"]).
+ * User use cancel karta tha, phir bhi page upar-neeche ho jata tha — modal
+ * band hote hi body ka overflow/padding aur .modal-backdrop overlay hatne
+ * se layout jump hota hai. Ab WebView khud modal ko auto-dismiss karta hai:
+ * onPageFinished + 1.2s interval par 5 baar tak JS chalata hai — pehle
+ * Bootstrap ka apna close button click karta hai, phir fallback me modal
+ * hide + backdrop remove + body overflow/padding reset + scrollTo(0,0).
+ * Sirf isi modal ko chhupa hai (#parivahansewa-modal / #updatemobileno) —
+ * kisi aur dialog/form ko nahi. Direct e-Challan link iska bypass nahi hai:
+ * curl test (2026-12-10) me echallan.parivahan.gov.in Referer ke saath bhi
+ * datacenter IP se "Empty reply from server" deta hai — homepage route hi
+ * rehta hai.
+ *
  * Portal load notes:
  * - parivahan.gov.in 200 OK deta hai (curl + browser fetch, 2026-12-10).
  * - API 29 emulator ka system WebView purana hai; modern SPA render karane
@@ -123,6 +140,8 @@ fun WebViewScreen(
     var triedFallback by remember { mutableStateOf(false) }
     var prefill by remember { mutableStateOf(PrefillState.PENDING) }
     var prefillRetried by remember { mutableStateOf(false) }
+    // Popup auto-dismiss hua ya nahi — bottom note me status dikhta hai.
+    var popupDismissed by remember { mutableStateOf(false) }
     var currentUrl by remember { mutableStateOf(portal.primaryUrl) }
 
     // RC prefill koshish — sirf Checkpost / e-Challan form pages par. Parivahan
@@ -166,6 +185,56 @@ fun WebViewScreen(
             if (!found && !prefillRetried) {
                 prefillRetried = true
                 view?.postDelayed({ attemptPrefill(view) }, 4000)
+            }
+        }
+    }
+
+    // "Update Your Mobile Number" popup auto-dismiss — parivahan.gov.in ka
+    // Bootstrap modal (#parivahansewa-modal). Modal aksar onPageFinished ke
+    // baad delay se khulta hai, isliye 1.2s interval par 5 baar tak retry.
+    // Sirf isi modal ko target karta hai — kisi aur dialog ko nahi.
+    // Returns: NOT_FOUND (DOM me abhi nahi), PENDING (DOM me hai, dikh nahi
+    // raha — abhi khul sakta hai), DISMISSED (band kar diya).
+    fun attemptDismissPopup(view: WebView?, attempt: Int) {
+        val js = "(function(){"
+            + "var modal=document.getElementById('parivahansewa-modal');"
+            + "var wrap=document.getElementById('updatemobileno');"
+            + "if(!modal&&!wrap) return 'NOT_FOUND';"
+            + "var target=modal||wrap;"
+            + "var shown=false;"
+            + "if(modal){var cs=window.getComputedStyle(modal);"
+            + "shown=modal.classList.contains('show')||cs.display!=='none';}"
+            + "else{var cs2=window.getComputedStyle(wrap);shown=cs2.display!=='none';}"
+            + "if(!shown) return 'PENDING';"
+            // Bootstrap ka apna close button — isse Bootstrap khud backdrop
+            // hatata hai aur body scroll wapas deta hai (saaf tareeka).
+            + "var btn=target.querySelector('.btn-close');"
+            + "if(btn){try{btn.click();}catch(e){}}"
+            // Fallback: Bootstrap API se hide.
+            + "try{if(window.bootstrap&&window.bootstrap.Modal&&modal)"
+            + "{var inst=window.bootstrap.Modal.getInstance(modal);if(inst)inst.hide();}}catch(e){}"
+            // Hard cleanup 300ms baad — fade khatm hone tak ruk kar modal,
+            // backdrop aur body lock hatao, phir scroll top par stable karo.
+            + "setTimeout(function(){"
+            + "if(modal){modal.classList.remove('show');modal.style.display='none';"
+            + "modal.setAttribute('aria-hidden','true');}"
+            + "if(wrap){wrap.style.display='none';}"
+            + "var backs=document.querySelectorAll('.modal-backdrop');"
+            + "for(var i=0;i<backs.length;i++){backs[i].parentNode.removeChild(backs[i]);}"
+            + "document.body.classList.remove('modal-open');"
+            + "document.body.style.overflow='';document.body.style.paddingRight='';"
+            + "document.documentElement.style.overflow='';"
+            + "window.scrollTo(0,0);},300);"
+            + "return 'DISMISSED';})()"
+        view?.evaluateJavascript(js) { result ->
+            val r = result.orEmpty()
+            Log.d("BorderTaxPopup", "dismiss attempt $attempt -> $r url=${view?.url}")
+            if (r.contains("DISMISSED")) {
+                popupDismissed = true
+                // Verify pass: 1.2s baad dobara check — modal phir se dikhe to dobara band karo.
+                if (attempt < 99) view?.postDelayed({ attemptDismissPopup(view, 99) }, 1200)
+            } else if ((r.contains("PENDING") || r.contains("NOT_FOUND")) && attempt < 5) {
+                view?.postDelayed({ attemptDismissPopup(view, attempt + 1) }, 1200)
             }
         }
     }
@@ -259,6 +328,11 @@ fun WebViewScreen(
                                 override fun onProgressChanged(view: WebView?, newProgress: Int) {
                                     progress = newProgress
                                 }
+
+                                override fun onConsoleMessage(message: ConsoleMessage?): Boolean {
+                                    message?.let { Log.d("BorderTaxWebView", "${it.message()} -- ${it.sourceId()}:${it.lineNumber()}") }
+                                    return true
+                                }
                             }
                             webViewClient = object : WebViewClient() {
                                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
@@ -269,6 +343,7 @@ fun WebViewScreen(
 
                                 override fun onPageFinished(view: WebView?, url: String?) {
                                     loading = false
+                                    attemptDismissPopup(view, 0)
                                     attemptPrefill(view)
                                 }
 
@@ -305,6 +380,13 @@ fun WebViewScreen(
                 "Captcha aur chassis ke aakhri 5 digit aapko khud bharne honge — ye official site ki security hai.",
                 fontSize = 12.sp, color = Navy, fontWeight = FontWeight.SemiBold
             )
+            if (popupDismissed) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Parivahan popup auto band kar diya gaya — page ab stable dikhna chahiye.",
+                    fontSize = 12.sp, color = Navy, fontWeight = FontWeight.SemiBold
+                )
+            }
             if (rc.isNotBlank()) {
                 Spacer(Modifier.height(4.dp))
                 val prefillText = when (prefill) {
