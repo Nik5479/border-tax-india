@@ -110,6 +110,7 @@ jobs:
             adb shell am start -n com.bordertax.india/.MainActivity --es start_route result --ez demo_quote true --ez demo_webview true
             for i in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell dumpsys window windows 2>/dev/null | grep -i mCurrentFocus | grep -qi bordertax && break; sleep 5; done; sleep 90
             adb exec-out screencap -p > shots/small_result_webview.png
+            adb logcat -d > shots/logcat.txt || true
             ls -lh shots/
             file shots/*.png
 
@@ -118,5 +119,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: bordertax-webview-shots
-          path: shots/*.png
+          path: shots/*
           retention-days: 7

@@ -8,10 +8,12 @@ import android.graphics.Bitmap
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,9 +34,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -55,6 +59,16 @@ import com.bordertax.india.ui.theme.Navy
  * line saaf batati hai aur "Copy RC" se copy-paste fallback milta hai —
  * koi silent fail nahi. Captcha aur chassis ke aakhri 5 digit official site
  * ki security hai — wo user ko khud bharne honge, app unhe kabhi nahi bharti.
+ *
+ * Portal load notes (2026-12-10, curl se verify):
+ * - echallan.parivahan.gov.in aur vahan.parivahan.gov.in/checkpost TLS ke
+ *   baad "Empty reply from server" dete hain (datacenter IP se) — emulator
+ *   par bhi load fail hota hai; ye server-side block/flakiness hai, app bug
+ *   nahi. Error screen + Retry sahi dikhta hai.
+ * - services.parivahan.gov.in/checkpostv4 200 OK deta hai (Angular SPA
+ *   "CheckPost V4.8.3") — TAX fallback wahi hai.
+ * - API 29 emulator ka system WebView purana hai; modern SPA render karane
+ *   ke liye modern Chrome UA + mixed-content allow set hai.
  */
 enum class Portal(
     val title: String,
@@ -92,10 +106,48 @@ fun WebViewScreen(
     var loadFailed by remember { mutableStateOf(false) }
     var triedFallback by remember { mutableStateOf(false) }
     var prefill by remember { mutableStateOf(PrefillState.PENDING) }
+    var prefillRetried by remember { mutableStateOf(false) }
     var currentUrl by remember { mutableStateOf(portal.primaryUrl) }
+
+    // RC prefill koshish — Parivahan pages SPA hain (Angular), form aksar
+    // onPageFinished ke baad render hota hai. Isliye NOT_FOUND par ek baar
+    // 4s baad dobara try karo; phir bhi na mile to Copy RC fallback dikhta hai.
+    val attemptPrefill: (WebView?) -> Unit = { view ->
+        if (rc.isNotBlank()) {
+            // Parivahan pages React/Angular hain — native setter +
+            // input/change events ke bina value register nahi hoti.
+            val js = "(function(){var rc='" + rc + "';" +
+                "var sels=[\"input[name*='regn' i]\",\"input[id*='regn' i]\"," +
+                "\"input[placeholder*='egistration' i]\",\"input[placeholder*='Vehicle' i]\"," +
+                "\"input[name*='vehicle' i]\",\"input[id*='vehicle' i]\"," +
+                "\"input[type='text']\"];" +
+                "for(var i=0;i<sels.length;i++){" +
+                "try{var els=document.querySelectorAll(sels[i]);" +
+                "for(var j=0;j<els.length;j++){var el=els[j];" +
+                "if(el.offsetParent!==null&&!el.disabled&&!el.readOnly){" +
+                "var setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;" +
+                "setter.call(el,rc);" +
+                "el.dispatchEvent(new Event('input',{bubbles:true}));" +
+                "el.dispatchEvent(new Event('change',{bubbles:true}));" +
+                "return 'FOUND';}}}catch(e){}}" +
+                "return 'NOT_FOUND';})()"
+            view?.evaluateJavascript(js) { result ->
+                val found = result?.contains("FOUND") == true &&
+                    result.contains("NOT_FOUND").not()
+                prefill = if (found) PrefillState.FOUND else PrefillState.NOT_FOUND
+                if (!found && !prefillRetried) {
+                    prefillRetried = true
+                    view?.postDelayed({ attemptPrefill(view) }, 4000)
+                }
+            }
+        }
+    }
 
     Column(Modifier.fillMaxSize().background(Color.White)) {
         // Top bar: Back (WebView back, nahi to screen back) + title + Copy RC.
+        // FIX (webview shots): lamba title 320px par 2 line lekar "Copy RC" ko
+        // screen se bahar dhakel deta tha — title 1 line + ellipsis, Copy RC
+        // compact rakho taaki dono hamesha dikhein.
         Row(
             modifier = Modifier.fillMaxWidth().background(Navy).padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -107,7 +159,8 @@ fun WebViewScreen(
                 Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
             }
             Text(
-                portal.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp,
+                portal.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
             if (rc.isNotBlank()) {
@@ -116,7 +169,7 @@ fun WebViewScreen(
                     cm.setPrimaryClip(ClipData.newPlainText("RC number", rc))
                     Toast.makeText(context, "RC $rc copied — portal ke field me paste karein", Toast.LENGTH_LONG).show()
                 }) {
-                    Text("Copy RC", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("Copy RC", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
                 }
             }
         }
@@ -145,76 +198,64 @@ fun WebViewScreen(
                 }
             }
         } else {
-            AndroidView(
-                factory = { ctx ->
-                    WebView(ctx).apply {
-                        settings.javaScriptEnabled = true
-                        settings.domStorageEnabled = true
-                        settings.useWideViewPort = true
-                        settings.loadWithOverviewMode = true
-                        webChromeClient = object : WebChromeClient() {
-                            override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                                progress = newProgress
-                            }
-                        }
-                        webViewClient = object : WebViewClient() {
-                            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                                loading = true
-                                loadFailed = false
-                                if (url != null) currentUrl = url
-                            }
-
-                            override fun onPageFinished(view: WebView?, url: String?) {
-                                loading = false
-                                if (rc.isBlank()) return
-                                // JS injection: RC number field bharne ki koshish.
-                                // Parivahan pages React/Angular hain — native setter +
-                                // input/change events ke bina value register nahi hoti.
-                                val js = "(function(){var rc='" + rc + "';" +
-                                    "var sels=[\"input[name*='regn' i]\",\"input[id*='regn' i]\"," +
-                                    "\"input[placeholder*='egistration' i]\",\"input[placeholder*='Vehicle' i]\"," +
-                                    "\"input[name*='vehicle' i]\",\"input[id*='vehicle' i]\"," +
-                                    "\"input[type='text']\"];" +
-                                    "for(var i=0;i<sels.length;i++){" +
-                                    "try{var els=document.querySelectorAll(sels[i]);" +
-                                    "for(var j=0;j<els.length;j++){var el=els[j];" +
-                                    "if(el.offsetParent!==null&&!el.disabled&&!el.readOnly){" +
-                                    "var setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;" +
-                                    "setter.call(el,rc);" +
-                                    "el.dispatchEvent(new Event('input',{bubbles:true}));" +
-                                    "el.dispatchEvent(new Event('change',{bubbles:true}));" +
-                                    "return 'FOUND';}}}catch(e){}}" +
-                                    "return 'NOT_FOUND';})()"
-                                view?.evaluateJavascript(js) { result ->
-                                    prefill = if (result?.contains("FOUND") == true &&
-                                        result.contains("NOT_FOUND").not()
-                                    ) PrefillState.FOUND else PrefillState.NOT_FOUND
+            // FIX (webview shots): result WebView shot me WebView ka safed area
+            // top bar + note ko dhak raha tha — AndroidView ko Box me band karke
+            // explicit bounds + clipToBounds do, taaki WebView apni jagah se
+            // bahar kabhi na nikle.
+            Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+                AndroidView(
+                    factory = { ctx ->
+                        WebView(ctx).apply {
+                            settings.javaScriptEnabled = true
+                            settings.domStorageEnabled = true
+                            settings.useWideViewPort = true
+                            settings.loadWithOverviewMode = true
+                            // Purane system WebView (API 29 emulator) par modern
+                            // Parivahan SPA render ho sake — modern Chrome UA.
+                            settings.userAgentString = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.144 Mobile Safari/537.36"
+                            // Govt portals ke HTTP sub-resources block na hon.
+                            settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                            webChromeClient = object : WebChromeClient() {
+                                override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                                    progress = newProgress
                                 }
                             }
+                            webViewClient = object : WebViewClient() {
+                                override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                                    loading = true
+                                    loadFailed = false
+                                    if (url != null) currentUrl = url
+                                }
 
-                            override fun onReceivedError(
-                                view: WebView?,
-                                request: WebResourceRequest?,
-                                error: WebResourceError?
-                            ) {
-                                if (request?.isForMainFrame != true) return
-                                // TAX fallback: primary fail ho to checkpostv4 try karo.
-                                val fb = portal.fallbackUrl
-                                if (fb != null && !triedFallback) {
-                                    triedFallback = true
-                                    view?.loadUrl(fb)
-                                } else {
+                                override fun onPageFinished(view: WebView?, url: String?) {
                                     loading = false
-                                    loadFailed = true
+                                    attemptPrefill(view)
+                                }
+
+                                override fun onReceivedError(
+                                    view: WebView?,
+                                    request: WebResourceRequest?,
+                                    error: WebResourceError?
+                                ) {
+                                    if (request?.isForMainFrame != true) return
+                                    // TAX fallback: primary fail ho to checkpostv4 try karo.
+                                    val fb = portal.fallbackUrl
+                                    if (fb != null && !triedFallback) {
+                                        triedFallback = true
+                                        view?.loadUrl(fb)
+                                    } else {
+                                        loading = false
+                                        loadFailed = true
+                                    }
                                 }
                             }
+                            loadUrl(portal.primaryUrl)
+                            webViewHolder.webView = this
                         }
-                        loadUrl(portal.primaryUrl)
-                        webViewHolder.webView = this
-                    }
-                },
-                modifier = Modifier.weight(1f).fillMaxWidth()
-            )
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
         }
         // Bottom note — hamesha dikhta hai, WebView ke neeche.
         Column(Modifier.fillMaxWidth().background(Color(0xFFFFF3D6)).padding(10.dp)) {
