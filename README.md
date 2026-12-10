@@ -12,8 +12,8 @@ Navy blue header, tricolor logo, orange buttons — wahi BorderTax India mockup 
 | Payment (UPI / Card / NetBanking) | **DEMO only** — koi real paisa nahi kat-ta, koi real gateway nahi hai |
 | Receipt | **PAID · DEMO** receipt — sarkari receipt nahi hai |
 | Challan check | **DEMO challan list** — real check official portal par |
-| Real tax payment | App ke andar **nahi** — button se official Parivahan Checkpost portal khulta hai: https://vahan.parivahan.gov.in/checkpost |
-| Real challan check | App ke andar **nahi** — button se official e-Challan portal khulta hai: https://echallan.parivahan.gov.in |
+| Real tax payment | App ke andar **nahi** — button se official Parivahan portal khulta hai: https://parivahan.gov.in/ → Online Services → Checkpost Tax (direct Checkpost link official site block karta hai, 2026-12-10 phone test) |
+| Real challan check | App ke andar **nahi** — button se official Parivahan portal khulta hai: https://parivahan.gov.in/ → Online Services → e-Challan (direct e-Challan link datacenter/emulator IP se load nahi hota) |
 
 **Koi real govt API, koi API key, koi payment gateway is app me nahi hai.**
 

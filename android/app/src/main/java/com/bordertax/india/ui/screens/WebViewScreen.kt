@@ -51,40 +51,55 @@ import com.bordertax.india.ui.theme.Navy
  * Official Parivahan portal, app ke ANDAR WebView me.
  * Bahar browser / ACTION_VIEW intent kabhi nahi — user app me hi rehta hai.
  *
- * TAX: pehle https://vahan.parivahan.gov.in/checkpost, load fail ho to
- * fallback https://services.parivahan.gov.in/checkpostv4 (dono URLs code me hain).
- * CHALLAN: https://echallan.parivahan.gov.in (koi fallback URL nahi hai).
+ * FIX (2026-12-10, Nik ne real phone par test kiya): direct Checkpost deep link
+ * (vahan.parivahan.gov.in/checkpost aur services.parivahan.gov.in/checkpostv4)
+ * official site BLOCK karta hai — laal me likha aata hai: "Direct access to
+ * Checkpost portal not allowed. Please visit via parivahan.gov.in >> Online
+ * Service >> Checkpost Tax" (Proceed button ke saath). Isliye TAX aur CHALLAN
+ * dono ka start URL ab https://parivahan.gov.in/ hai, aur screen par steps
+ * dikhte hain: parivahan.gov.in → Online Services → Checkpost Tax / e-Challan.
+ * Koi bypass nahi — na dusra deep link, na spoofed referrer, na hidden redirect.
+ * User portal ke andar hi navigate karta hai; WebViewClient external browser
+ * kabhi nahi kholta.
  *
- * RC number: page load ke baad JS injection se number field bharne ki koshish
- * hoti hai (common input selectors). Site field na de / block kare to status
- * line saaf batati hai aur "Copy RC" se copy-paste fallback milta hai —
+ * CHALLAN bhi wahi route (2026-12-10 curl + emulator log se verify):
+ * https://echallan.parivahan.gov.in direct datacenter/emulator IP se TLS ke
+ * baad "Empty reply from server" deta hai — seedha load hi nahi hota — jabki
+ * https://parivahan.gov.in/ 200 OK deta hai. Isliye Challan bhi home page se.
+ *
+ * RC number: Checkpost / e-Challan form khulne par JS injection se number field
+ * bharne ki koshish hoti hai (common input selectors). Parivahan home page par
+ * koi RC field nahi hota — isliye prefill sirf tab try hota hai jab URL me
+ * "checkpost" ya "echallan" ho. Home page par prefill try hi nahi hota, taaki
+ * kisi search box me RC galti se na bhar jaye. Site field na de / block kare to
+ * status line saaf batati hai aur "Copy RC" se copy-paste fallback milta hai —
  * koi silent fail nahi. Captcha aur chassis ke aakhri 5 digit official site
  * ki security hai — wo user ko khud bharne honge, app unhe kabhi nahi bharti.
  *
- * Portal load notes (2026-12-10, curl se verify):
- * - echallan.parivahan.gov.in aur vahan.parivahan.gov.in/checkpost TLS ke
- *   baad "Empty reply from server" dete hain (datacenter IP se) — emulator
- *   par bhi load fail hota hai; ye server-side block/flakiness hai, app bug
- *   nahi. Error screen + Retry sahi dikhta hai.
- * - services.parivahan.gov.in/checkpostv4 200 OK deta hai (Angular SPA
- *   "CheckPost V4.8.3") — TAX fallback wahi hai.
+ * Portal load notes:
+ * - parivahan.gov.in 200 OK deta hai (curl + browser fetch, 2026-12-10).
  * - API 29 emulator ka system WebView purana hai; modern SPA render karane
- *   ke liye modern Chrome UA + mixed-content allow set hai.
+ *   ke liye modern Chrome UA + mixed-content allow set hai. Emulator par
+ *   portal load fail ho to logcat.txt me WebView error dekho — screenshot
+ *   ko live load samajhkar present mat karo.
  */
 enum class Portal(
     val title: String,
     val primaryUrl: String,
-    val fallbackUrl: String?
+    val fallbackUrl: String?,
+    val steps: String
 ) {
     CHALLAN(
         title = "Challan Check — Official Portal",
-        primaryUrl = DemoData.ECHALLAN_URL,
-        fallbackUrl = null
+        primaryUrl = DemoData.PARIVAHAN_HOME_URL,
+        fallbackUrl = null,
+        steps = "Steps: parivahan.gov.in → Online Services → e-Challan. Challan list, amount aur payment — sab official portal par hoga."
     ),
     TAX(
         title = "Pay Tax — Official Portal",
-        primaryUrl = DemoData.CHECKPOST_URL,
-        fallbackUrl = DemoData.CHECKPOST_V4_URL
+        primaryUrl = DemoData.PARIVAHAN_HOME_URL,
+        fallbackUrl = null,
+        steps = "Steps: parivahan.gov.in → Online Services → Checkpost Tax. Direct Checkpost link official site block karta hai, isliye home page se jana hoga."
     )
 }
 
@@ -110,13 +125,23 @@ fun WebViewScreen(
     var prefillRetried by remember { mutableStateOf(false) }
     var currentUrl by remember { mutableStateOf(portal.primaryUrl) }
 
-    // RC prefill koshish — Parivahan pages SPA hain (Angular), form aksar
-    // onPageFinished ke baad render hota hai. Isliye NOT_FOUND par ek baar
-    // 4s baad dobara try karo; phir bhi na mile to Copy RC fallback dikhta hai.
+    // RC prefill koshish — sirf Checkpost / e-Challan form pages par. Parivahan
+    // home page (parivahan.gov.in) par koi RC field nahi hota, isliye wahan
+    // prefill try hi nahi hota — warna home page ke search box me RC bhar jata.
+    // Parivahan pages SPA hain (Angular), form aksar onPageFinished ke baad
+    // render hota hai. Isliye NOT_FOUND par ek baar 4s baad dobara try karo;
+    // phir bhi na mile to Copy RC fallback dikhta hai.
     // (Local fun — recursive retry ke liye; val-lambda self-reference
     // Kotlin me unresolved rehta hai.)
     fun attemptPrefill(view: WebView?) {
+        val url = view?.url.orEmpty()
         if (rc.isBlank()) return
+        if (!url.contains("checkpost", ignoreCase = true) &&
+            !url.contains("echallan", ignoreCase = true)) {
+            // Home page ya koi aur Parivahan page — yahan RC field hota hi nahi.
+            prefill = PrefillState.NOT_FOUND
+            return
+        }
         // Parivahan pages React/Angular hain — native setter +
         // input/change events ke bina value register nahi hoti.
         val js = "(function(){var rc='" + rc + "';" +
@@ -186,6 +211,13 @@ fun WebViewScreen(
             fontSize = 12.sp, color = Color.Gray,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
         )
+        // FIX (2026-12-10): direct Checkpost/e-Challan link block hota hai —
+        // steps hamesha dikhte hain taaki user home page se sahi jagah pahunche.
+        Text(
+            portal.steps,
+            fontSize = 13.sp, color = Navy, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.fillMaxWidth().background(Color(0xFFFFF3D6)).padding(horizontal = 12.dp, vertical = 8.dp)
+        )
         if (loading) {
             LinearProgressIndicator(
                 progress = { if (progress > 0) progress / 100f else 0f },
@@ -246,7 +278,9 @@ fun WebViewScreen(
                                     error: WebResourceError?
                                 ) {
                                     if (request?.isForMainFrame != true) return
-                                    // TAX fallback: primary fail ho to checkpostv4 try karo.
+                                    // Fallback (ab dono portals ka fallback null hai —
+                                    // start URL parivahan.gov.in hi rehta hai, koi
+                                    // direct deep link try nahi hota).
                                     val fb = portal.fallbackUrl
                                     if (fb != null && !triedFallback) {
                                         triedFallback = true

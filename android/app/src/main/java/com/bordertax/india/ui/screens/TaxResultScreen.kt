@@ -80,6 +80,11 @@ fun TaxResultScreen(
             }
         }
         Spacer(Modifier.height(16.dp))
+        Text(
+            "Steps: parivahan.gov.in → Online Services → Checkpost Tax. Direct Checkpost link official site block karta hai, isliye home page se jana hoga.",
+            fontSize = 13.sp, color = Navy, fontWeight = FontWeight.SemiBold
+        )
+        Spacer(Modifier.height(8.dp))
         PrimaryButton("Pay Real Tax — Official Portal (in-app)") { showWebView = true }
         Spacer(Modifier.height(8.dp))
         Text(

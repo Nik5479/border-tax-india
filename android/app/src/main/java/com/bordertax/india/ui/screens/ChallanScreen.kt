@@ -72,7 +72,7 @@ fun ChallanScreen(
         }
         Spacer(Modifier.height(16.dp))
         Text(
-            "Official portal echallan.parivahan.gov.in app ke andar khulega — bahar browser nahi khulega.",
+            "parivahan.gov.in app ke andar khulega, phir Online Services → e-Challan chunein — bahar browser nahi khulega. (Direct e-Challan link seedha load nahi hota, isliye home page se jana hoga.)",
             fontSize = 13.sp, color = Color.Gray
         )
         Spacer(Modifier.height(8.dp))

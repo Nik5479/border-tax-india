@@ -81,8 +81,8 @@ fun HelpScreen() {
         Spacer(Modifier.height(8.dp))
         val faqs = listOf(
             "Is this tax amount real?" to "No. All amounts in this app are DEMO / estimated. Confirm the real amount on the official Parivahan Checkpost portal before paying.",
-            "Can I pay real border tax in this app?" to "No. Real payment is only on https://vahan.parivahan.gov.in/checkpost — use the button in Tax Result.",
-            "Can I check a real challan in this app?" to "Real challan check is on https://echallan.parivahan.gov.in — it needs captcha + last 5 digits of chassis / engine number.",
+            "Can I pay real border tax in this app?" to "No. Real payment is only on the official Parivahan portal — parivahan.gov.in → Online Services → Checkpost Tax. Use the button in Tax Result; the app opens parivahan.gov.in inside the app (direct Checkpost link official site block karta hai).",
+            "Can I check a real challan in this app?" to "Real challan check is on the official Parivahan portal — parivahan.gov.in → Online Services → e-Challan. It needs captcha + last 5 digits of chassis / engine number.",
             "Who needs border tax?" to "Mostly commercial / tourist vehicles entering another state. Private cars usually do not pay it. All India Tourist Permit vehicles generally do not pay it separately.",
             "My receipt says PAID · DEMO — is it valid?" to "No. It is a demo receipt only, for testing the flow. It is not a govt receipt."
         )
@@ -106,7 +106,7 @@ fun HelpScreen() {
             }
         }
         Spacer(Modifier.height(12.dp))
-        PrimaryButton("Open Official Parivahan Portal") { openUrl(context, DemoData.CHECKPOST_URL) }
+        PrimaryButton("Open Official Parivahan Portal") { openUrl(context, DemoData.PARIVAHAN_HOME_URL) }
         Spacer(Modifier.height(8.dp))
         PrimaryButton("Open Official e-Challan Portal") { openUrl(context, DemoData.ECHALLAN_URL) }
     }

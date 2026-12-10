@@ -2,10 +2,18 @@ package com.bordertax.india.data
 
 /**
  * DEMO data only. Rates are illustrative / estimated.
- * Real rates: confirm on the official Parivahan Checkpost portal
- * https://vahan.parivahan.gov.in/checkpost
+ * Real rates: confirm on the official Parivahan portal
+ * https://parivahan.gov.in/ -> Online Services -> Checkpost Tax.
+ * NOTE (2026-12-10, Nik phone test): direct deep link
+ * https://vahan.parivahan.gov.in/checkpost / services.parivahan.gov.in/checkpostv4
+ * is BLOCKED by the official site ("Direct access to Checkpost portal not
+ * allowed. Please visit via parivahan.gov.in >> Online Service >> Checkpost Tax").
+ * Isliye Tax aur Challan WebView dono parivahan.gov.in home page se khulte hain.
  */
 object DemoData {
+    const val PARIVAHAN_HOME_URL = "https://parivahan.gov.in/"
+    // Purane direct links — official site block karta hai, WebView me use NAHI hote.
+    // Sirf Help screen ke external buttons / reference ke liye rakhe hain.
     const val CHECKPOST_URL = "https://vahan.parivahan.gov.in/checkpost"
     const val CHECKPOST_V4_URL = "https://services.parivahan.gov.in/checkpostv4"
     const val ECHALLAN_URL = "https://echallan.parivahan.gov.in"
