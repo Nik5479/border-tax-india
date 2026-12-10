@@ -112,7 +112,7 @@ fun ChallanScreen(
                 }
             }
             Spacer(Modifier.height(16.dp))
-            SecondaryButton("Real Challan Check — Official e-Challan Portal") { openUrl(context, DemoData.ECHALLAN_URL) }
+            SecondaryButton("Real Challan Check") { openUrl(context, DemoData.ECHALLAN_URL) }
             Spacer(Modifier.height(8.dp))
             Text("Real check needs captcha + last 5 digits of chassis / engine number on echallan.parivahan.gov.in. Never pay a challan from an SMS link.", fontSize = 12.sp, color = Color.Gray)
         }

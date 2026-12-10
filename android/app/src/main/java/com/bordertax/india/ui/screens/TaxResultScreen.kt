@@ -88,7 +88,7 @@ fun TaxResultScreen(
             Spacer(Modifier.height(16.dp))
             PrimaryButton("Pay ₹ ${quote.total}  (Demo)") { showPay = true }
             Spacer(Modifier.height(8.dp))
-            SecondaryButton("Pay Real Tax — Official Parivahan Portal") { openUrl(context, DemoData.CHECKPOST_URL) }
+            SecondaryButton("Pay Real Tax — Official Portal") { openUrl(context, DemoData.CHECKPOST_URL) }
             Spacer(Modifier.height(8.dp))
             SecondaryButton("Download PDF Receipt") { downloadQuotePdf(context, quote) }
             Spacer(Modifier.height(8.dp))

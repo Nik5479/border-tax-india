@@ -75,7 +75,7 @@ fun PrimaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Un
         modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Orange),
         shape = RoundedCornerShape(12.dp)
-    ) { Text(text, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White, textAlign = TextAlign.Center) }
+    ) { Text(text, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White, textAlign = TextAlign.Center, softWrap = true, maxLines = 2, lineHeight = 20.sp) }
 }
 
 @Composable
@@ -84,7 +84,7 @@ fun SecondaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> 
         onClick = onClick,
         modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
         shape = RoundedCornerShape(12.dp)
-    ) { Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Navy, textAlign = TextAlign.Center) }
+    ) { Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Navy, textAlign = TextAlign.Center, softWrap = true, maxLines = 2, lineHeight = 20.sp) }
 }
 
 @Composable
@@ -108,17 +108,19 @@ fun MenuTile(icon: ImageVector, label: String, onClick: () -> Unit) {
 
 @Composable
 fun InfoRow(label: String, value: String) {
+    // FIX (4-fixes audit): lamba value (dates, "Date / Place") chhoti screen par
+    // row se bahar nikal jata tha. Value ko poora bacha hua width do (weight
+    // fill=true) + softWrap, taaki 2 line me wrap ho; label top-aligned rahe.
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top
     ) {
-        Text(label, fontSize = 14.sp, color = TextGrey)
+        Text(label, fontSize = 14.sp, color = TextGrey, softWrap = true)
         Spacer(Modifier.width(12.dp))
-        // FIX (UI test): lamba value (dates etc.) 200% text par row se bahar
-        // jaata tha — value ko weight do, wrap hokar right-align ho.
         Text(
             value, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Navy,
-            modifier = Modifier.weight(1f, fill = false), textAlign = TextAlign.End
+            modifier = Modifier.weight(1f), textAlign = TextAlign.End, softWrap = true
         )
     }
 }

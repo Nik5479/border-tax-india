@@ -61,18 +61,23 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             "Check & Calculate Border Tax for Your Vehicle in Seconds",
             fontSize = 14.sp, color = Color.White
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
         // Mockup wala hero photo: white SUV, India Gate, glowing India map.
+        // FIX (4-fixes audit): hero 210dp + 16dp spacers chhoti (640dp) screen
+        // par tiles ki dusri row ko fold ke neeche dhakel dete the (~16dp cut).
+        // Hero 170dp + tight spacers se dono tile rows pehli view me poori
+        // dikhti hain. Tiles ki height kabhi fixed nahi — chunked rows content
+        // height lete hain, kuch clip nahi hota.
         Image(
             painter = painterResource(R.drawable.hero),
             contentDescription = "White SUV on a highway towards India Gate under a glowing map of India",
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(210.dp)
+                .height(170.dp)
                 .clip(RoundedCornerShape(16.dp))
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
         // Mockup ke 6 tiles, bilkul waisa hi — Challan Check hamburger (drawer) menu me hai.
         val tiles = listOf(
             Triple(Icons.Filled.DirectionsCar, "RC Search", "rc"),

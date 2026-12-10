@@ -1,21 +1,15 @@
-# BorderTax — real Home screenshot via emulator (photo-first, APK Nik ko nahi bhejna)
+# BorderTax — real screenshots via emulator (photo-first, APK Nik ko nahi bhejna)
 #
-# ROOT CAUSE of the 2 earlier failures (runs 48465060305 / 48467151047, workflow
-# emulator-screenshot.yml, API 30 google_apis x86_64 on ubuntu-latest):
-#   "ERROR | Software CPU emulation (-accel off) is not supported. A hardware
-#    CPU accelerator is required (or set ANDROID_I_WANT_MY_TCG=yes to force
-#    TCG software emulation)."
-# GitHub's ubuntu runners have NO KVM, so the emulator refuses to boot with
-# -accel off unless TCG is forced. This workflow fixes that two ways:
-#   config=linux-tcg (default): ubuntu-latest + ANDROID_I_WANT_MY_TCG=yes,
-#     API 29 default target (lighter image, boots faster under TCG),
-#     boot timeout raised 600 -> 1200s.
-#   config=macos (fallback): macos-latest has real hardware acceleration,
-#     so no TCG is needed; API 30 google_apis.
-# Launch activity verified from AndroidManifest.xml: com.bordertax.india/.MainActivity
-# Package: com.bordertax.india. Home is the launch screen.
-# Screenshots land as artifact `bordertax-home-shot` (7 days).
-# If BOTH configs fail, do NOT fake a screenshot — report the exact log error.
+# TCG fix (GitHub ubuntu runners have NO KVM):
+#   ANDROID_I_WANT_MY_TCG=yes, API 29 default target, boot timeout 1200s.
+#   macos config is the fallback (real hardware acceleration there).
+# Takes 4 fresh small-screen (320x640) shots after the 4-fixes audit:
+#   home, calculator, result (demo Car quote, GJ01AB1234 -> Maharashtra 7d),
+#   challan (demo_rc GJ01AB1234, pending challans visible).
+# Navigation uses MainActivity intent extras (start_route / demo_rc /
+# demo_quote) + onNewIntent/recreate — no fragile adb taps.
+# Screenshots land as artifact `bordertax-fix-shots` (7 days).
+# If the emulator fails, do NOT fake a screenshot — report the exact log error.
 
 name: BorderTax screenshot (real Home photo)
 
@@ -57,7 +51,7 @@ jobs:
           ./gradlew assembleDebug --stacktrace
         working-directory: android
 
-      - name: Install APK on emulator and take Home screenshot
+      - name: Install APK on emulator and take screenshots
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: 'yes'
@@ -68,23 +62,35 @@ jobs:
           ram-size: 3072M
           heap-size: 512M
           disk-size: 8192M
-          emulator-options: -no-window -no-snapshot -no-audio -gpu swiftshader_indirect -no-boot-anim
+          emulator-options: -no-window -no-snapshot -no-audio -gpu swiftshader_indirect -no-boot-anim -skin 320x640
           disable-animations: true
           emulator-boot-timeout: 1200
           script: |
             adb wait-for-device
+            echo "settling 60s after boot (System UI on TCG is slow)..."
+            sleep 60
+            mkdir -p shots
             ls -lh android/app/build/outputs/apk/debug/app-debug.apk
             adb install -r -g android/app/build/outputs/apk/debug/app-debug.apk
-            adb shell am start -n com.bordertax.india/.MainActivity
+            adb shell am start -n com.bordertax.india/.MainActivity --es start_route home
             sleep 30
-            adb exec-out screencap -p > bordertax-home.png
-            ls -lh *.png
-            file bordertax-home.png
+            adb exec-out screencap -p > shots/small_home.png
+            adb shell am start -n com.bordertax.india/.MainActivity --es start_route calculator
+            sleep 12
+            adb exec-out screencap -p > shots/small_calculator.png
+            adb shell am start -n com.bordertax.india/.MainActivity --es start_route result --ez demo_quote true
+            sleep 12
+            adb exec-out screencap -p > shots/small_result.png
+            adb shell am start -n com.bordertax.india/.MainActivity --es start_route challan --es demo_rc GJ01AB1234
+            sleep 12
+            adb exec-out screencap -p > shots/small_challan.png
+            ls -lh shots/
+            file shots/*.png
 
-      - name: Upload screenshot
+      - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: bordertax-home-shot
-          path: bordertax-home.png
+          name: bordertax-fix-shots
+          path: shots/*.png
           retention-days: 7

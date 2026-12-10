@@ -45,7 +45,7 @@ object TaxCalculator {
             perDay = perDay,
             subtotal = subtotal,
             discount = discount,
-            fee = DemoData.CHECKPOST_FEE,
+            fee = fee,
             total = total,
             validFrom = dateFmt.format(from.time),
             validTo = dateFmt.format(to.time)
