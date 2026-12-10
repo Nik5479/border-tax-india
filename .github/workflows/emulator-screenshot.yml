@@ -1,0 +1,74 @@
+# BorderTax — emulator screenshot (real phone screenshot, APK Nik ko nahi bhejna)
+# Prepared 2026-12-10 ~09:00 IST by research run. Delivery: add this file to
+# repo Nik5479/border-tax-india at .github/workflows/emulator-screenshot.yml
+# (same GitHub token that added build-apk.yml on 2026-12-10 — needs `workflow`
+# permission), then Actions -> "BorderTax emulator screenshot" -> Run workflow.
+# No release download needed: the job builds the debug APK itself from the
+# fixed code (hero photo etc.), installs it on GitHub's emulator and
+# screencaps Home. Screenshots land as artifact `bordertax-shots` (7 days).
+# Known risk (2026-11-08 unity6-game run 42462821151): first emulator attempt
+# timed out waiting for boot on a runner without KVM. If this run fails the
+# same way, retry once; if it fails twice, do NOT fake a screenshot — tell
+# Nik plainly and fall back to his phone install after his photo approval.
+# Launch activity verified from AndroidManifest.xml: com.bordertax.india/.MainActivity
+# Package: com.bordertax.india. Home is the launch screen, so one screencap
+# after a short settle is the photo Nik asked for ("pehle photo batana").
+# Optional second shot: tap Tax Calculator tile first — coordinates vary, so
+# keep shot-1 (Home) as the must-have; do not block on shot-2.
+
+name: BorderTax emulator screenshot
+
+on:
+  workflow_dispatch:
+
+jobs:
+  emulator-screenshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Build debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+        working-directory: android
+
+      - name: Install APK on emulator and take Home screenshot
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          ram-size: 4096M
+          heap-size: 512M
+          disk-size: 8192M
+          emulator-options: -no-window -no-snapshot -no-audio -gpu swiftshader_indirect -no-boot-anim
+          disable-animations: true
+          script: |
+            ls -lh android/app/build/outputs/apk/debug/app-debug.apk
+            adb install -r -g android/app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -n com.bordertax.india/.MainActivity
+            sleep 25
+            adb exec-out screencap -p > bordertax-home.png
+            ls -lh *.png
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bordertax-shots
+          path: '*.png'
+          retention-days: 7
