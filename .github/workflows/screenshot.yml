@@ -24,6 +24,12 @@
 # functions and NO multi-line blocks; every wait loop is one long line
 # (a wait_focus() function broke run 48520957346 with a syntax error).
 # Screenshots land as artifact `bordertax-webview-shots` (7 days).
+# Skin input: default 320x640 (small screen, Home extra spacing = 0).
+# Tall skin e.g. 360x800 verifies the Home vertical-fill fix (extra height
+# > 640dp spreads across the 5 gaps, footer lands near the bottom).
+# Run 48543041165: Home shot came out BLANK WHITE — first cold start on TCG
+# was still drawing (RenderThread first frame ~15s after process start, shot
+# taken at +30s). Shot 1 now waits 60s instead of 30s.
 
 name: BorderTax screenshot (real Home photo)
 
@@ -37,6 +43,10 @@ on:
           - linux-tcg
           - macos
         default: linux-tcg
+      skin:
+        description: 'Emulator skin (WxH). 320x640 = small screen; 360x800 = tall screen (Home fill fix)'
+        type: string
+        default: '320x640'
 
 jobs:
   screenshot:
@@ -76,7 +86,7 @@ jobs:
           ram-size: 3072M
           heap-size: 512M
           disk-size: 8192M
-          emulator-options: -no-window -no-snapshot -no-audio -gpu swiftshader_indirect -no-boot-anim -skin 320x640
+          emulator-options: -no-window -no-snapshot -no-audio -gpu swiftshader_indirect -no-boot-anim -skin ${{ inputs.skin }}
           disable-animations: true
           emulator-boot-timeout: 1200
           script: |
@@ -86,9 +96,9 @@ jobs:
             mkdir -p shots
             ls -lh android/app/build/outputs/apk/debug/app-debug.apk
             adb install -r -g android/app/build/outputs/apk/debug/app-debug.apk
-            # 1. Home
+            # 1. Home (60s: first cold start on TCG draws late — 30s gave a blank white shot in run 48543041165)
             adb shell am start -n com.bordertax.india/.MainActivity --es start_route home
-            sleep 30
+            sleep 60
             adb exec-out screencap -p > shots/small_home.png
             # 2. Challan search screen (RC form, no WebView yet)
             adb shell am force-stop com.bordertax.india
