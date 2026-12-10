@@ -14,6 +14,11 @@
 # Isliye v2: (1) boot ke baad 90s settle, (2) ek warm-up launch + focus wait,
 # (3) har shot par force-stop NAHI — `am start` naya activity instance banata hai
 # jabki process warm rehta hai, (4) har shot se pehle focus verify karo.
+# v3 — round 3 (run 48494959633) se seekha: onNewIntent+recreate() ke baad bhi
+# har shot Home hi dikhata tha, kyunki shot() sirf 10s wait karta tha —
+# TCG par recreate (Compose re-init + photo decode) usse slow hai, isliye
+# screencap hamesha purane frame ka snapshot pakadta tha. Ab har shot
+# uiautomator dump me us screen ka unique text milne tak wait karta hai.
 set +e
 adb wait-for-device
 
@@ -51,37 +56,49 @@ wait_focus 150
 sleep 20
 
 shot() {
-  name="$1"; shift
+  name="$1"; marker="$2"; shift 2
   # NO force-stop: `am start` warm process me naya instance banata hai (fast first frame).
   adb shell am start -n com.bordertax.india/.MainActivity "$@"
-  if ! wait_focus 60; then
-    echo "retrying launch for $name..."
-    sleep 20
-    adb shell am start -n com.bordertax.india/.MainActivity "$@"
-    wait_focus 60
-  fi
-  sleep 10
+  # recreate() slow hai (TCG) — us screen ka unique text hierarchy me aane tak wait karo.
+  sleep 15
+  i=0
+  while [ $i -lt 10 ]; do
+    adb shell uiautomator dump /sdcard/window_dump.xml >/dev/null 2>&1
+    if adb shell grep -Fqi "$marker" /sdcard/window_dump.xml 2>/dev/null; then
+      echo "shot $name: marker '$marker' found"
+      break
+    fi
+    echo "shot $name: waiting for marker '$marker' ($i/10)..."
+    sleep 10; i=$((i+1))
+  done
+  sleep 3
   adb exec-out screencap -p > "shots/${CFG}_${name}.png"
   ls -lh "shots/${CFG}_${name}.png"
 }
 
-shot home --es start_route home
-shot rc --es start_route rc --es demo_rc GJ01AB1234
-shot calculator --es start_route calculator
-shot result --es start_route result --ez demo_quote true
-shot result_pay --es start_route result --ez demo_quote true --ez demo_pay true
-shot challan --es start_route challan --es demo_rc GJ01AB1234
-shot rules --es start_route rules
-shot receipts --es start_route receipts
-shot help --es start_route help
-shot about --es start_route about
+shot home "Travel Across India" --es start_route home
+shot rc "RC Number Search" --es start_route rc --es demo_rc GJ01AB1234
+shot calculator "Border Tax Calculator" --es start_route calculator
+shot result "Tax Calculation Complete" --es start_route result --ez demo_quote true
+shot result_pay "Demo Payment" --es start_route result --ez demo_quote true --ez demo_pay true
+shot challan "Challan Check (Demo)" --es start_route challan --es demo_rc GJ01AB1234
+shot rules "State Wise Tax Rules" --es start_route rules
+shot receipts "BTD/2026" --es start_route receipts
+shot help "Need Help?" --es start_route help
+shot about "About BorderTax India" --es start_route about
 
 # Home scrolled-down shot (tiles row 2 + Start button live below the fold on small
 # screens and at 200% text) — small + text200 only.
 if [ "$CFG" = "small" ] || [ "$CFG" = "text200" ]; then
   adb shell am start -n com.bordertax.india/.MainActivity --es start_route home
-  wait_focus 60
-  sleep 10
+  sleep 15
+  i=0
+  while [ $i -lt 10 ]; do
+    adb shell uiautomator dump /sdcard/window_dump.xml >/dev/null 2>&1
+    if adb shell grep -Fqi "Travel Across India" /sdcard/window_dump.xml 2>/dev/null; then break; fi
+    sleep 10; i=$((i+1))
+  done
+  sleep 3
   if [ "$CFG" = "small" ]; then
     adb shell input swipe 160 500 160 150 400
   else
