@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -42,8 +43,6 @@ import com.bordertax.india.ui.theme.Orange
  * Home — mockup jaisa hi: pura navy screen, headline, hero photo
  * (white SUV + India Gate + glowing India map), 6 tiles, orange
  * "Start Tax Calculator" button, footer "Safe • Secure • Trusted".
- * Home par koi yellow DEMO banner nahi — sirf footer me chhota
- * "DEMO version" note hai.
  */
 @Composable
 fun HomeScreen(onNavigate: (String) -> Unit) {
@@ -87,11 +86,17 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             Triple(Icons.Filled.Help, "Help & Support", "help"),
             Triple(Icons.Filled.Info, "About Us", "about")
         )
-        // FIX (UI test, text 200%): pehle LazyVerticalGrid ki fixed 200dp height
-        // "Tax Calculator" label ko 3 line me kaat deti thi ("Calculat/or") —
-        // ab 2 Row x 3 tiles, height content ke saath badhti hai, kuch nahi kat-ta.
+        // FIX (UI test round 5, text 200%): 3-column tile me "Tax Calculator"
+        // aur "My Receipts" ke lambe words beech me toot jaate the ("Calculat/or",
+        // "Receipt/s") — 13sp label 2.0x par tile se chauda ho jaata hai, aur
+        // Compose lamba word beech se tod deta hai. fontScale > 1.3 ho to
+        // 2 columns: tile chauda hota hai, label sirf word-boundary par wrap
+        // hota hai ("Tax / Calculator"). 1.0x/1.3x par mockup wale 3 columns
+        // hi rehte hain (wahan sab fit hota hai — text130 se verified).
+        val fontScale = LocalDensity.current.fontScale
+        val columns = if (fontScale > 1.3f) 2 else 3
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            tiles.chunked(3).forEach { rowTiles ->
+            tiles.chunked(columns).forEach { rowTiles ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -106,7 +111,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
         PrimaryButton("Start Tax Calculator →") { onNavigate("calculator") }
         Spacer(Modifier.height(16.dp))
         Text(
-            "Safe • Secure • Trusted  —  DEMO version",
+            "Safe • Secure • Trusted",
             fontSize = 12.sp,
             color = Color.White.copy(alpha = 0.7f),
             textAlign = TextAlign.Center,
