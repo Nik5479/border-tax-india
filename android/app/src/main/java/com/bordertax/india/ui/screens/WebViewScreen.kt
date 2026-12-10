@@ -195,37 +195,46 @@ fun WebViewScreen(
     // Sirf isi modal ko target karta hai — kisi aur dialog ko nahi.
     // Returns: NOT_FOUND (DOM me abhi nahi), PENDING (DOM me hai, dikh nahi
     // raha — abhi khul sakta hai), DISMISSED (band kar diya).
+    // "Update Your Mobile Number" popup auto-dismiss — parivahan.gov.in ka
+    // Bootstrap modal (#parivahansewa-modal). Modal aksar onPageFinished ke
+    // baad delay se khulta hai, isliye 1.2s interval par 5 baar tak retry.
+    // Sirf isi modal ko target karta hai — kisi aur dialog ko nahi.
+    // Returns: NOT_FOUND (DOM me abhi nahi), PENDING (DOM me hai, dikh nahi
+    // raha — abhi khul sakta hai), DISMISSED (band kar diya).
+    // NOTE: string concat me '+' hamesha line ke END par rakho (jaise
+    // attemptPrefill me hai) — line ke START par '+' Kotlin unaryPlus
+    // error deta hai (build 48581407453 me yahi toota tha).
     fun attemptDismissPopup(view: WebView?, attempt: Int) {
-        val js = "(function(){"
-            + "var modal=document.getElementById('parivahansewa-modal');"
-            + "var wrap=document.getElementById('updatemobileno');"
-            + "if(!modal&&!wrap) return 'NOT_FOUND';"
-            + "var target=modal||wrap;"
-            + "var shown=false;"
-            + "if(modal){var cs=window.getComputedStyle(modal);"
-            + "shown=modal.classList.contains('show')||cs.display!=='none';}"
-            + "else{var cs2=window.getComputedStyle(wrap);shown=cs2.display!=='none';}"
-            + "if(!shown) return 'PENDING';"
+        val js = "(function(){" +
+            "var modal=document.getElementById('parivahansewa-modal');" +
+            "var wrap=document.getElementById('updatemobileno');" +
+            "if(!modal&&!wrap) return 'NOT_FOUND';" +
+            "var target=modal||wrap;" +
+            "var shown=false;" +
+            "if(modal){var cs=window.getComputedStyle(modal);" +
+            "shown=modal.classList.contains('show')||cs.display!=='none';}" +
+            "else{var cs2=window.getComputedStyle(wrap);shown=cs2.display!=='none';}" +
+            "if(!shown) return 'PENDING';" +
             // Bootstrap ka apna close button — isse Bootstrap khud backdrop
             // hatata hai aur body scroll wapas deta hai (saaf tareeka).
-            + "var btn=target.querySelector('.btn-close');"
-            + "if(btn){try{btn.click();}catch(e){}}"
+            "var btn=target.querySelector('.btn-close');" +
+            "if(btn){try{btn.click();}catch(e){}}" +
             // Fallback: Bootstrap API se hide.
-            + "try{if(window.bootstrap&&window.bootstrap.Modal&&modal)"
-            + "{var inst=window.bootstrap.Modal.getInstance(modal);if(inst)inst.hide();}}catch(e){}"
+            "try{if(window.bootstrap&&window.bootstrap.Modal&&modal)" +
+            "{var inst=window.bootstrap.Modal.getInstance(modal);if(inst)inst.hide();}}catch(e){}" +
             // Hard cleanup 300ms baad — fade khatm hone tak ruk kar modal,
             // backdrop aur body lock hatao, phir scroll top par stable karo.
-            + "setTimeout(function(){"
-            + "if(modal){modal.classList.remove('show');modal.style.display='none';"
-            + "modal.setAttribute('aria-hidden','true');}"
-            + "if(wrap){wrap.style.display='none';}"
-            + "var backs=document.querySelectorAll('.modal-backdrop');"
-            + "for(var i=0;i<backs.length;i++){backs[i].parentNode.removeChild(backs[i]);}"
-            + "document.body.classList.remove('modal-open');"
-            + "document.body.style.overflow='';document.body.style.paddingRight='';"
-            + "document.documentElement.style.overflow='';"
-            + "window.scrollTo(0,0);},300);"
-            + "return 'DISMISSED';})()"
+            "setTimeout(function(){" +
+            "if(modal){modal.classList.remove('show');modal.style.display='none';" +
+            "modal.setAttribute('aria-hidden','true');}" +
+            "if(wrap){wrap.style.display='none';}" +
+            "var backs=document.querySelectorAll('.modal-backdrop');" +
+            "for(var i=0;i<backs.length;i++){backs[i].parentNode.removeChild(backs[i]);}" +
+            "document.body.classList.remove('modal-open');" +
+            "document.body.style.overflow='';document.body.style.paddingRight='';" +
+            "document.documentElement.style.overflow='';" +
+            "window.scrollTo(0,0);},300);" +
+            "return 'DISMISSED';})()"
         view?.evaluateJavascript(js) { result ->
             val r = result.orEmpty()
             Log.d("BorderTaxPopup", "dismiss attempt $attempt -> $r url=${view?.url}")
