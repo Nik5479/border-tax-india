@@ -39,17 +39,9 @@ import com.bordertax.india.ui.components.SectionTitle
 import com.bordertax.india.ui.theme.Green
 
 @Composable
-fun RcSearchScreen(
-    initialRc: String = "",
-    autoSearch: Boolean = false,
-    onVehicleFound: (VehicleInfo) -> Unit
-) {
-    var rc by remember { mutableStateOf(initialRc) }
-    var found by remember {
-        mutableStateOf<VehicleInfo?>(
-            if (autoSearch && initialRc.trim().length >= 6) DemoData.lookupVehicle(initialRc) else null
-        )
-    }
+fun RcSearchScreen(onVehicleFound: (VehicleInfo) -> Unit) {
+    var rc by remember { mutableStateOf("") }
+    var found by remember { mutableStateOf<VehicleInfo?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         DemoBanner()
         Spacer(Modifier.height(12.dp))
