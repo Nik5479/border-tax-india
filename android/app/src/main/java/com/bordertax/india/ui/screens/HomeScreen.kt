@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -43,24 +44,40 @@ import com.bordertax.india.ui.theme.Orange
  * Home — mockup jaisa hi: pura navy screen, headline, hero photo
  * (white SUV + India Gate + glowing India map), 6 tiles, orange
  * "Start Tax Calculator" button, footer "Safe • Secure • Trusted".
+ *
+ * FIX (2026-12-10, Nik phone screenshot): tall phone par content screen
+ * ke aadhe me khatam ho jata tha — footer ke neeche aadhi screen khaali
+ * navy dikhti thi. Ab 640dp se upar ki har dp 5 gaps me baant di jati hai
+ * (headline/subtitle/hero/tiles/button ke beech spacing badhta hai), taaki
+ * content screen height me distribute ho aur footer neeche ke kareeb aaye.
+ * 640dp (chhoti screen) par extra 0 hota hai — layout bilkul pehle jaisa,
+ * tiles ki dusri row fold ke neeche nahi jati. Layout/order/design same.
  */
 @Composable
 fun HomeScreen(onNavigate: (String) -> Unit) {
-    Column(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(Navy)
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
     ) {
+        // Sirf lambi screen par extra spacing: 640dp se upar ka har dp
+        // 5 gaps me baant do. 640dp par extra = 0, layout verified jaisa.
+        val extra = (maxHeight - 640.dp).coerceAtLeast(0.dp)
+        val gap = extra / 5
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
+        ) {
         Text("Travel Across India", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White)
         Text("Without Worry!", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Orange)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(8.dp + gap))
         Text(
             "Check & Calculate Border Tax for Your Vehicle in Seconds",
             fontSize = 14.sp, color = Color.White
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(12.dp + gap))
         // Mockup wala hero photo: white SUV, India Gate, glowing India map.
         // FIX (4-fixes audit): hero 210dp + 16dp spacers chhoti (640dp) screen
         // par tiles ki dusri row ko fold ke neeche dhakel dete the (~16dp cut).
@@ -76,7 +93,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 .height(170.dp)
                 .clip(RoundedCornerShape(16.dp))
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(12.dp + gap))
         // Mockup ke 6 tiles, bilkul waisa hi — Challan Check hamburger (drawer) menu me hai.
         val tiles = listOf(
             Triple(Icons.Filled.DirectionsCar, "RC Search", "rc"),
@@ -107,9 +124,9 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 }
             }
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(16.dp + gap))
         PrimaryButton("Start Tax Calculator →") { onNavigate("calculator") }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(16.dp + gap))
         Text(
             "Safe • Secure • Trusted",
             fontSize = 12.sp,
@@ -117,5 +134,6 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()
         )
+        }
     }
 }
