@@ -6,7 +6,10 @@
 # Takes 5 fresh small-screen (320x640) shots after the WebView change:
 #   home, challan search screen, challan WebView (official e-Challan portal,
 #   in-app), result (Car GJ01AB1234 -> Maharashtra 7d = Rs 1,750 estimate),
-#   result WebView (Pay Real Tax -> official Checkpost portal, in-app).
+#   result WebView (Pay Real Tax -> official Checkpost portal, in-app),
+#   + drawer gesture test: 2x vertical swipe on the Challan WebView must NOT
+#   open the drawer (drawer_after_scroll.png), hamburger tap must open it
+#   (drawer_after_hamburger.png), scrim tap must close it again.
 # Navigation uses MainActivity intent extras (start_route / demo_rc /
 # demo_quote / demo_webview). NO onNewIntent reliance: run 48501068039's log
 # proved `am start` on a running instance only delivers the intent to the top
@@ -120,6 +123,22 @@ jobs:
             adb shell am start -n com.bordertax.india/.MainActivity --es start_route result --ez demo_quote true --ez demo_webview true
             for i in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell dumpsys window windows 2>/dev/null | grep -i mCurrentFocus | grep -qi bordertax && break; sleep 5; done; sleep 90
             adb exec-out screencap -p > shots/small_result_webview.png
+            # 6. Drawer gesture test (fix: Nik ka video — WebView me neeche scroll karte hi left drawer khud khul jata tha; ab gesturesEnabled=false hai, drawer sirf hamburger se khulna chahiye)
+            adb shell am force-stop com.bordertax.india
+            adb shell am start -n com.bordertax.india/.MainActivity --es start_route challan --es demo_rc GJ01AB1234
+            for i in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell dumpsys window windows 2>/dev/null | grep -i mCurrentFocus | grep -qi bordertax && break; sleep 5; done; sleep 90
+            adb shell input swipe 160 500 160 150 400
+            sleep 2
+            adb shell input swipe 160 500 160 150 400
+            sleep 3
+            adb exec-out screencap -p > shots/drawer_after_scroll.png
+            adb shell uiautomator dump /sdcard/window_dump.xml
+            adb shell cat /sdcard/window_dump.xml | python3 -c "import sys,re; d=sys.stdin.read(); m=re.search(r'content-desc=\"Menu\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"', d); print(str((int(m.group(1))+int(m.group(3)))//2)+' '+str((int(m.group(2))+int(m.group(4)))//2) if m else '32 49')" > /tmp/menu_xy.txt; read MENU_X MENU_Y < /tmp/menu_xy.txt; adb shell input tap $MENU_X $MENU_Y
+            sleep 3
+            adb exec-out screencap -p > shots/drawer_after_hamburger.png
+            adb shell input tap 290 300
+            sleep 3
+            adb exec-out screencap -p > shots/drawer_after_scrim.png
             adb logcat -d > shots/logcat.txt || true
             ls -lh shots/
             file shots/*.png

@@ -119,8 +119,15 @@ fun BorderTaxApp(
     )
 
     BorderTaxTheme {
+        // FIX (drawer bug, Nik ka video): Challan/Pay Tax WebView me neeche
+        // scroll karte hi left drawer khud khul jata tha — ModalNavigationDrawer
+        // ki swipe gesture WebView/scroll ke touch se takra rahi thi. Swipe
+        // gesture poori band: drawer sirf hamburger (☰) button se khulta hai,
+        // aur band hota hai item tap / scrim tap se. Koi screen par scroll se
+        // drawer nahi khulna chahiye.
         ModalNavigationDrawer(
             drawerState = drawerState,
+            gesturesEnabled = false,
             drawerContent = {
                 ModalDrawerSheet {
                     Text("BorderTax India", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Navy, modifier = Modifier.padding(16.dp))
