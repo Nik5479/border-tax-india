@@ -24,6 +24,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import com.bordertax.india.data.Receipt
 import com.bordertax.india.ui.theme.AmberBg
 import com.bordertax.india.ui.theme.AmberText
+import com.bordertax.india.ui.theme.Green
 import com.bordertax.india.ui.theme.Navy
 import com.bordertax.india.ui.theme.Orange
 import com.bordertax.india.ui.theme.TextGrey
