@@ -17,11 +17,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Calculate
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Help
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -94,11 +94,15 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 .clip(RoundedCornerShape(16.dp))
         )
         Spacer(Modifier.height(12.dp + gap))
-        // Mockup ke 6 tiles, bilkul waisa hi — Challan Check hamburger (drawer) menu me hai.
+        // Home ki 6 tiles — CORRECTION (2026-12-10, Nik): State Rules ki tile
+        // Home se HATAO, uski jagah Challan Check lagao. State Rules screen
+        // delete nahi hui — wo drawer me rehti hai. Challan Check Home +
+        // drawer dono me hai. Tile order: RC Search, Tax Calculator,
+        // Challan Check, My Receipts, Help & Support, About Us.
         val tiles = listOf(
             Triple(Icons.Filled.DirectionsCar, "RC Search", "rc"),
             Triple(Icons.Filled.Calculate, "Tax Calculator", "calculator"),
-            Triple(Icons.Filled.Description, "State Rules", "rules"),
+            Triple(Icons.Filled.Warning, "Challan Check", "challan"),
             Triple(Icons.Filled.Receipt, "My Receipts", "receipts"),
             Triple(Icons.Filled.Help, "Help & Support", "help"),
             Triple(Icons.Filled.Info, "About Us", "about")
