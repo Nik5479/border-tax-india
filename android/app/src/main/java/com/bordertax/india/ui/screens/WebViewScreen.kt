@@ -13,6 +13,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -164,14 +165,20 @@ fun WebViewScreen(
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
+            // FIX (webview shots round 2): IconButton apne 48dp touch-target me
+            // "Copy RC" text ko clip kar deta tha ("Copy" dikha, "RC" kata) —
+            // plain clickable Text lo, jo content jitna chauda hota hai.
             if (rc.isNotBlank()) {
-                IconButton(onClick = {
-                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText("RC number", rc))
-                    Toast.makeText(context, "RC $rc copied — portal ke field me paste karein", Toast.LENGTH_LONG).show()
-                }) {
-                    Text("Copy RC", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
-                }
+                Text(
+                    "Copy RC", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1,
+                    modifier = Modifier
+                        .clickable {
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            cm.setPrimaryClip(ClipData.newPlainText("RC number", rc))
+                            Toast.makeText(context, "RC $rc copied — portal ke field me paste karein", Toast.LENGTH_LONG).show()
+                        }
+                        .padding(horizontal = 12.dp, vertical = 14.dp)
+                )
             }
         }
         Text(
