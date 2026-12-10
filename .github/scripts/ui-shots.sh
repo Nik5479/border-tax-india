@@ -6,19 +6,14 @@
 # Takes a screenshot of every screen via the MainActivity intent extras
 # (start_route / demo_rc / demo_quote / demo_pay) — no fragile adb taps.
 #
-# v2 — round 1 (run 48486089743) se seekha: TCG software emulator par
-# sys.boot_completed=1 ke baad bhi System UI ~2 minute tak start hoti rehti hai.
-# Pehle wala script turant force-stop + relaunch karta tha (har shot cold start),
-# isliye ~40/52 shots me sirf blank white screen / "Phone is starting..." /
-# "System UI isn't responding" ANR dialog aaya — app kabhi dikha hi nahi.
-# Isliye v2: (1) boot ke baad 90s settle, (2) ek warm-up launch + focus wait,
-# (3) har shot par force-stop NAHI — `am start` naya activity instance banata hai
-# jabki process warm rehta hai, (4) har shot se pehle focus verify karo.
-# v3 — round 3 (run 48494959633) se seekha: onNewIntent+recreate() ke baad bhi
-# har shot Home hi dikhata tha, kyunki shot() sirf 10s wait karta tha —
-# TCG par recreate (Compose re-init + photo decode) usse slow hai, isliye
-# screencap hamesha purane frame ka snapshot pakadta tha. Ab har shot
-# uiautomator dump me us screen ka unique text milne tak wait karta hai.
+# v4 — rounds 2-4 se seekha: onNewIntent+recreate() wala rasta TCG par
+# unreliable hai (small/hindi/text130 me hierarchy me sirf Home hi aaya;
+# pixel7 me 8/9 markers mile, challan kabhi nahi). Round 1 ka force-stop
+# rasta navigation me PROVEN hai (alag screens render hui thi) — uski
+# problem sirf boot ke dauraan cold start thi. Isliye v4: wapas force-stop
+# per shot + 90s settle + warm-up + marker polling + marker milne ke BAAD
+# 20s wait (swiftshader ko frame present karne do — marker hierarchy me
+# aate hi screencap lene se purana Home frame capture hota tha).
 set +e
 adb wait-for-device
 
@@ -35,16 +30,24 @@ adb shell settings get system font_scale
 mkdir -p shots
 adb install -r -g android/app/build/outputs/apk/debug/app-debug.apk
 
-# $1 = max seconds — com.bordertax.india focused window hone ka wait karo.
-wait_focus() {
-  local tries=$(( $1 / 5 )) i=0
-  while [ $i -lt $tries ]; do
-    if adb shell dumpsys window windows 2>/dev/null | grep -i "mCurrentFocus" | grep -qi "bordertax"; then
+# $1 = marker text — us screen ka unique text hierarchy me aane tak wait karo.
+# Har try se pehle purani dump file hatao (stale dump se false match na ho),
+# aur dump ka output log me dikhao (fail ho to dikhe). Max ~12 tries (~2.5 min).
+wait_marker() {
+  local marker="$1" i=0
+  while [ $i -lt 12 ]; do
+    adb shell rm -f /sdcard/window_dump.xml
+    adb shell uiautomator dump /sdcard/window_dump.xml
+    if adb shell test -f /sdcard/window_dump.xml && adb shell grep -Fqi "$marker" /sdcard/window_dump.xml 2>/dev/null; then
+      echo "marker '$marker' found"
       return 0
     fi
-    sleep 5; i=$((i+1))
+    echo "waiting for marker '$marker' ($i/12)..."
+    sleep 10; i=$((i+1))
   done
-  echo "WARN: app not focused after ${1}s"
+  echo "WARN: marker '$marker' NOT found after 12 tries"
+  adb shell dumpsys window windows 2>/dev/null | grep -i "mCurrentFocus" | head -2
+  adb shell pidof com.bordertax.india
   return 1
 }
 
@@ -52,26 +55,20 @@ wait_focus() {
 # absorb karo, taaki shot wala launch fast ho.
 echo "warm-up launch..."
 adb shell am start -n com.bordertax.india/.MainActivity --es start_route home
-wait_focus 150
+wait_marker "Travel Across India"
 sleep 20
 
 shot() {
   name="$1"; marker="$2"; shift 2
-  # NO force-stop: `am start` warm process me naya instance banata hai (fast first frame).
+  # Force-stop: naya process + naya activity instance, extras onCreate me padhta hai.
+  # (recreate() wala rasta TCG par unreliable nikla — rounds 2-4.)
+  adb shell am force-stop com.bordertax.india
   adb shell am start -n com.bordertax.india/.MainActivity "$@"
-  # recreate() slow hai (TCG) — us screen ka unique text hierarchy me aane tak wait karo.
-  sleep 15
-  i=0
-  while [ $i -lt 10 ]; do
-    adb shell uiautomator dump /sdcard/window_dump.xml >/dev/null 2>&1
-    if adb shell grep -Fqi "$marker" /sdcard/window_dump.xml 2>/dev/null; then
-      echo "shot $name: marker '$marker' found"
-      break
-    fi
-    echo "shot $name: waiting for marker '$marker' ($i/10)..."
-    sleep 10; i=$((i+1))
-  done
-  sleep 3
+  sleep 10
+  wait_marker "$marker" || true
+  # Marker milne ke baad bhi framebuffer peeche rehta hai (swiftshader lag) —
+  # 20s ruk kar hi screencap lo, warna purana Home frame capture hota hai.
+  sleep 20
   adb exec-out screencap -p > "shots/${CFG}_${name}.png"
   ls -lh "shots/${CFG}_${name}.png"
 }
@@ -90,15 +87,11 @@ shot about "About BorderTax India" --es start_route about
 # Home scrolled-down shot (tiles row 2 + Start button live below the fold on small
 # screens and at 200% text) — small + text200 only.
 if [ "$CFG" = "small" ] || [ "$CFG" = "text200" ]; then
+  adb shell am force-stop com.bordertax.india
   adb shell am start -n com.bordertax.india/.MainActivity --es start_route home
-  sleep 15
-  i=0
-  while [ $i -lt 10 ]; do
-    adb shell uiautomator dump /sdcard/window_dump.xml >/dev/null 2>&1
-    if adb shell grep -Fqi "Travel Across India" /sdcard/window_dump.xml 2>/dev/null; then break; fi
-    sleep 10; i=$((i+1))
-  done
-  sleep 3
+  sleep 10
+  wait_marker "Travel Across India" || true
+  sleep 20
   if [ "$CFG" = "small" ]; then
     adb shell input swipe 160 500 160 150 400
   else
