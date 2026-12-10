@@ -1,5 +1,6 @@
 package com.bordertax.india
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -68,6 +69,16 @@ class MainActivity : ComponentActivity() {
         val demoRc = intent.getStringExtra("demo_rc")
         val demoPay = intent.getBooleanExtra("demo_pay", false)
         setContent { BorderTaxApp(startRoute, demoQuote, demoRc, demoPay) }
+    }
+
+    // UI-test fix (round 2 se seekha): `am start` jab activity pehle se top par hai
+    // to naya instance NAHI banata — intent isi instance ke onNewIntent() me aata hai.
+    // Bina iske har shot Home par hi atak jata tha. recreate() se onCreate naye
+    // extras ke saath dobara chalta hai (process warm rehta hai, fast hai).
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        recreate()
     }
 }
 
