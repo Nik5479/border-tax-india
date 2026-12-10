@@ -20,6 +20,9 @@
 # heavy and TCG is slow — the shot shows whatever really loaded (portal page
 # or captcha), never a fake. If the emulator fails, do NOT fake a screenshot
 # — report the exact log error.
+# NOTE: the runner executes the script line-by-line via `sh -c` — NO shell
+# functions and NO multi-line blocks; every wait loop is one long line
+# (a wait_focus() function broke run 48520957346 with a syntax error).
 # Screenshots land as artifact `bordertax-webview-shots` (7 days).
 
 name: BorderTax screenshot (real Home photo)
@@ -83,9 +86,6 @@ jobs:
             mkdir -p shots
             ls -lh android/app/build/outputs/apk/debug/app-debug.apk
             adb install -r -g android/app/build/outputs/apk/debug/app-debug.apk
-            wait_focus() {
-              for i in $(seq 1 12); do adb shell dumpsys window windows 2>/dev/null | grep -i mCurrentFocus | grep -qi bordertax && break; sleep 5; done
-            }
             # 1. Home
             adb shell am start -n com.bordertax.india/.MainActivity --es start_route home
             sleep 30
@@ -93,22 +93,22 @@ jobs:
             # 2. Challan search screen (RC form, no WebView yet)
             adb shell am force-stop com.bordertax.india
             adb shell am start -n com.bordertax.india/.MainActivity --es start_route challan
-            wait_focus; sleep 30
+            for i in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell dumpsys window windows 2>/dev/null | grep -i mCurrentFocus | grep -qi bordertax && break; sleep 5; done; sleep 30
             adb exec-out screencap -p > shots/small_challan_search.png
             # 3. Challan WebView — official e-Challan portal, in-app
             adb shell am force-stop com.bordertax.india
             adb shell am start -n com.bordertax.india/.MainActivity --es start_route challan --es demo_rc GJ01AB1234
-            wait_focus; sleep 90
+            for i in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell dumpsys window windows 2>/dev/null | grep -i mCurrentFocus | grep -qi bordertax && break; sleep 5; done; sleep 90
             adb exec-out screencap -p > shots/small_challan_webview.png
             # 4. Tax Result — Car GJ01AB1234 -> Maharashtra 7d = Rs 1,750 estimate
             adb shell am force-stop com.bordertax.india
             adb shell am start -n com.bordertax.india/.MainActivity --es start_route result --ez demo_quote true
-            wait_focus; sleep 30
+            for i in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell dumpsys window windows 2>/dev/null | grep -i mCurrentFocus | grep -qi bordertax && break; sleep 5; done; sleep 30
             adb exec-out screencap -p > shots/small_result.png
             # 5. Tax Result WebView — Pay Real Tax -> official Checkpost portal, in-app
             adb shell am force-stop com.bordertax.india
             adb shell am start -n com.bordertax.india/.MainActivity --es start_route result --ez demo_quote true --ez demo_webview true
-            wait_focus; sleep 90
+            for i in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell dumpsys window windows 2>/dev/null | grep -i mCurrentFocus | grep -qi bordertax && break; sleep 5; done; sleep 90
             adb exec-out screencap -p > shots/small_result_webview.png
             ls -lh shots/
             file shots/*.png
