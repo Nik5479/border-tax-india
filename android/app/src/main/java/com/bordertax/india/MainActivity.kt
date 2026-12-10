@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
@@ -70,14 +71,14 @@ fun BorderTaxApp() {
     var currentQuote by remember { mutableStateOf<TaxQuote?>(null) }
 
     val drawerItems = listOf(
-        "home" to "🏠 Home",
-        "rc" to "🚗 RC Search",
-        "calculator" to "🧮 Tax Calculator",
-        "challan" to "🧾 Challan Check",
-        "rules" to "📜 State Rules",
-        "receipts" to "📂 My Receipts",
-        "help" to "❓ Help & Support",
-        "about" to "ℹ️ About Us"
+        "home" to "Home",
+        "rc" to "RC Search",
+        "calculator" to "Tax Calculator",
+        "challan" to "Challan Check",
+        "rules" to "State Rules",
+        "receipts" to "My Receipts",
+        "help" to "Help & Support",
+        "about" to "About Us"
     )
 
     BorderTaxTheme {
@@ -85,7 +86,7 @@ fun BorderTaxApp() {
             drawerState = drawerState,
             drawerContent = {
                 ModalDrawerSheet {
-                    Text("🇮🇳 BorderTax India", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Navy, modifier = Modifier.padding(16.dp))
+                    Text("BorderTax India", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Navy, modifier = Modifier.padding(16.dp))
                     Text("Smart Vehicle Tax Calculator  •  DEMO", fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp, bottom = 12.dp))
                     drawerItems.forEach { (route, label) ->
                         NavigationDrawerItem(
@@ -104,7 +105,10 @@ fun BorderTaxApp() {
                 topBar = {
                     TopAppBar(
                         title = {
-                            Text("🇮🇳 BorderTax India", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                            Column {
+                                Text("BorderTax India", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                                Text("Smart Vehicle Tax Calculator", color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp)
+                            }
                         },
                         navigationIcon = {
                             IconButton(onClick = { scope.launch { drawerState.open() } }) {

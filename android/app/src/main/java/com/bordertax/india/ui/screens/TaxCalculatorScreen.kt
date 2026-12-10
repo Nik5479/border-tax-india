@@ -50,7 +50,7 @@ fun TaxCalculatorScreen(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         DemoBanner()
         Spacer(Modifier.height(12.dp))
-        SectionTitle("🧮 Border Tax Calculator")
+        SectionTitle("Border Tax Calculator")
         SectionSubtitle("Select your travel details to calculate estimated tax (Demo rates).")
 
         ExposedDropdownMenuBox(expanded = expandedVehicle, onExpandedChange = { expandedVehicle = it }) {
@@ -95,7 +95,7 @@ fun TaxCalculatorScreen(
             }
         }
         Spacer(Modifier.height(16.dp))
-        PrimaryButton("🧮 Calculate Tax") {
+        PrimaryButton("Calculate Tax") {
             onCalculated(TaxCalculator.calculate(vehicle, fromState, toState, days))
         }
         Spacer(Modifier.height(8.dp))

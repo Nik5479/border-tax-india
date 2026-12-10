@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Color
 // BorderTax India mockup colours: navy header, orange CTA, white cards.
 val Navy = Color(0xFF0A1F44)
 val NavyDark = Color(0xFF071733)
+val TileNavy = Color(0xFF16294D)
 val Orange = Color(0xFFFF8A00)
 val OrangeDark = Color(0xFFF07A00)
 val BgLight = Color(0xFFF2F5FA)

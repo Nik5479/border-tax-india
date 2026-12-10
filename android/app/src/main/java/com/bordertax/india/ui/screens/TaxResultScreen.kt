@@ -60,7 +60,7 @@ fun TaxResultScreen(
         DemoBanner()
         Spacer(Modifier.height(12.dp))
         if (paidReceipt == null) {
-            Text("✅ Tax Calculation Complete!", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Green)
+            Text("Tax Calculation Complete!", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Green)
             Spacer(Modifier.height(12.dp))
             Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
@@ -89,14 +89,14 @@ fun TaxResultScreen(
             Spacer(Modifier.height(8.dp))
             SecondaryButton("Pay Real Tax — Official Parivahan Portal") { openUrl(context, DemoData.CHECKPOST_URL) }
             Spacer(Modifier.height(8.dp))
-            SecondaryButton("⬇ Download PDF Receipt") { downloadQuotePdf(context, quote) }
+            SecondaryButton("Download PDF Receipt") { downloadQuotePdf(context, quote) }
             Spacer(Modifier.height(8.dp))
             SecondaryButton("View State Rules") { onViewRules() }
             Spacer(Modifier.height(8.dp))
             SecondaryButton("Back to Home") { onBackHome() }
         } else {
             val r = paidReceipt!!
-            Text("✅ Payment Successful (Demo)", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Green)
+            Text("Payment Successful (Demo)", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Green)
             Spacer(Modifier.height(12.dp))
             Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {

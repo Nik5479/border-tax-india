@@ -1,5 +1,6 @@
 package com.bordertax.india.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,48 +15,77 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Help
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.bordertax.india.ui.components.DemoBanner
+import com.bordertax.india.R
 import com.bordertax.india.ui.components.MenuTile
 import com.bordertax.india.ui.components.PrimaryButton
 import com.bordertax.india.ui.theme.Navy
+import com.bordertax.india.ui.theme.Orange
 
+/**
+ * Home — mockup jaisa hi: pura navy screen, headline, hero photo
+ * (white SUV + India Gate + glowing India map), 6 tiles, orange
+ * "Start Tax Calculator" button, footer "Safe • Secure • Trusted".
+ * Home par koi yellow DEMO banner nahi — sirf footer me chhota
+ * "DEMO version" note hai.
+ */
 @Composable
 fun HomeScreen(onNavigate: (String) -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Navy)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
     ) {
-        DemoBanner()
+        Text("Travel Across India", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text("Without Worry!", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Orange)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Check & Calculate Border Tax for Your Vehicle in Seconds",
+            fontSize = 14.sp, color = Color.White
+        )
         Spacer(Modifier.height(16.dp))
-        Column(
-            modifier = Modifier.fillMaxWidth().background(Navy, RoundedCornerShape(16.dp)).padding(20.dp)
-        ) {
-            Text("Travel Across India", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White)
-            Text("Without Worry!", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFF8A00))
-            Spacer(Modifier.height(8.dp))
-            Text("Check & Calculate Border Tax for Your Vehicle in Seconds", fontSize = 14.sp, color = Color.White)
-            Spacer(Modifier.height(16.dp))
-            PrimaryButton("Start Tax Calculator →") { onNavigate("calculator") }
-        }
+        // Mockup wala hero photo: white SUV, India Gate, glowing India map.
+        Image(
+            painter = painterResource(R.drawable.hero),
+            contentDescription = "White SUV on a highway towards India Gate under a glowing map of India",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(210.dp)
+                .clip(RoundedCornerShape(16.dp))
+        )
         Spacer(Modifier.height(16.dp))
         // Mockup ke 6 tiles, bilkul waisa hi — Challan Check hamburger (drawer) menu me hai.
         val tiles = listOf(
-            Triple("🚗", "RC Search", "rc"),
-            Triple("🧮", "Tax Calculator", "calculator"),
-            Triple("📜", "State Rules", "rules"),
-            Triple("📂", "My Receipts", "receipts"),
-            Triple("❓", "Help & Support", "help"),
-            Triple("ℹ️", "About Us", "about")
+            Triple(Icons.Filled.DirectionsCar, "RC Search", "rc"),
+            Triple(Icons.Filled.Calculate, "Tax Calculator", "calculator"),
+            Triple(Icons.Filled.Description, "State Rules", "rules"),
+            Triple(Icons.Filled.Receipt, "My Receipts", "receipts"),
+            Triple(Icons.Filled.Help, "Help & Support", "help"),
+            Triple(Icons.Filled.Info, "About Us", "about")
         )
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
-            modifier = Modifier.fillMaxWidth().height(230.dp),
+            modifier = Modifier.fillMaxWidth().height(200.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -63,7 +93,15 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 MenuTile(icon, label) { onNavigate(route) }
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Text("Safe • Secure • Trusted  —  DEMO version", fontSize = 12.sp, color = Color.Gray)
+        Spacer(Modifier.height(16.dp))
+        PrimaryButton("Start Tax Calculator →") { onNavigate("calculator") }
+        Spacer(Modifier.height(16.dp))
+        Text(
+            "Safe • Secure • Trusted  —  DEMO version",
+            fontSize = 12.sp,
+            color = Color.White.copy(alpha = 0.7f),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }

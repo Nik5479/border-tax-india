@@ -58,7 +58,7 @@ fun ChallanScreen(onReceiptCreated: (Receipt) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         DemoBanner()
         Spacer(Modifier.height(12.dp))
-        SectionTitle("🧾 Challan Check (Demo)")
+        SectionTitle("Challan Check (Demo)")
         SectionSubtitle("Enter RC number to see demo pending / paid challans. Real check is on the official e-Challan portal.")
         OutlinedTextField(
             value = rc, onValueChange = { rc = it.uppercase() },
