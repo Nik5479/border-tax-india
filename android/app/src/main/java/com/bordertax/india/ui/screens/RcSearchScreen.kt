@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.sp
 import com.bordertax.india.R
 import com.bordertax.india.data.DemoData
 import com.bordertax.india.data.VehicleInfo
-import com.bordertax.india.ui.components.DemoBanner
 import com.bordertax.india.ui.components.InfoRow
 import com.bordertax.india.ui.components.PrimaryButton
 import com.bordertax.india.ui.components.SectionSubtitle
@@ -51,8 +50,6 @@ fun RcSearchScreen(
         )
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        DemoBanner()
-        Spacer(Modifier.height(12.dp))
         SectionTitle("RC Number Search")
         SectionSubtitle("Enter your vehicle number to get details and calculate tax (Demo data).")
         OutlinedTextField(
@@ -96,3 +93,4 @@ fun RcSearchScreen(
         }
     }
 }
+
