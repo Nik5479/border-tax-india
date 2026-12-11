@@ -131,7 +131,7 @@ fun BorderTaxApp(
             drawerContent = {
                 ModalDrawerSheet {
                     Text("BorderTax India", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Navy, modifier = Modifier.padding(16.dp))
-                    Text("Smart Vehicle Tax Calculator  •  DEMO", fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp, bottom = 12.dp))
+                    Text("Smart Vehicle Tax Calculator", fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp, bottom = 12.dp))
                     drawerItems.forEach { (route, label) ->
                         NavigationDrawerItem(
                             label = { Text(label) },
@@ -206,3 +206,4 @@ fun BorderTaxApp(
         }
     }
 }
+
