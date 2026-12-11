@@ -103,6 +103,11 @@ jobs:
             adb shell am start -n com.bordertax.india/.MainActivity --es start_route home
             sleep 60
             adb exec-out screencap -p > shots/small_home.png
+            # 1b. RC Search screen (DEMO APP banner removed — proof shot)
+            adb shell am force-stop com.bordertax.india
+            adb shell am start -n com.bordertax.india/.MainActivity --es start_route rc
+            for i in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell dumpsys window windows 2>/dev/null | grep -i mCurrentFocus | grep -qi bordertax && break; sleep 5; done; sleep 30
+            adb exec-out screencap -p > shots/small_rc_search.png
             # 2. Challan search screen (RC form, no WebView yet)
             adb shell am force-stop com.bordertax.india
             adb shell am start -n com.bordertax.india/.MainActivity --es start_route challan
@@ -150,3 +155,4 @@ jobs:
           name: bordertax-webview-shots
           path: shots/*
           retention-days: 7
+
